@@ -1,0 +1,21 @@
+.devicePanel{display:flex;padding:0 21px;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.devicePanel button{height:44px;color:#364250;font-size:14px;gap:6px}
+.devicePanel svg{width:18px}
+.addMusic{width:42px;height:46px}
+.addMusic svg{width:21px}
+.tracksHead .liststyle .addMusic{color:#252e38}
+[data-tab=library] .profile{margin:12px var(--side) 10px}
+.libnav{gap:19px}
+.tracksHead h2{font-size:19px}
+.trackNote{font-size:12px;color:#818792;font-weight:440;margin-left:10px;letter-spacing:0}
+.deckSong{max-width:68cqw}
+.deckSong b,.deckSong small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34cqw}
+.names b,.names small{max-width:100%}
+.suggestions button{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:94%;display:inline-block}
+.collection h2,.option{overflow-wrap:anywhere}
+.option{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;justify-content:flex-start}
+.album,.pick .art,.mini .art{background-color:#d9e4ed}
+.phone{height:100%}
+#stage{height:100%;height:100dvh}
+@media (orientation:portrait){.cinema .shell.front{width:100vh!important;width:100dvh!important}}
+@media (min-width:650px) and (orientation:portrait){.banner{height:355px}}
