@@ -56,6 +56,18 @@ function grouping(){
   })
   return [...map.entries()]
 }
+function restorePlayback(d){
+  let saved
+  try{saved=JSON.parse(nativePlayer.resumeState())}catch{return}
+  if(!Number.isInteger(saved?.id)||!records[saved.id]||!Array.isArray(saved.queue))return
+  const order=saved.queue.filter(i=>Number.isInteger(i)&&records[i])
+  if(!order.includes(saved.id))return
+  d.queue=order;d.track=saved.id
+  d.slot=order[saved.slot]===d.track?saved.slot:order.indexOf(d.track)
+  d.position=Math.min(songs[d.track].dur,Math.max(0,(Number(saved.ms)||0)/1000))
+  d.isRandom=!!saved.random;d.repeat=[1,2].includes(saved.repeat)?saved.repeat:0
+  d.nextUp=order.includes(saved.priority)?saved.priority:null
+}
 function sendCommand(d,act,extra={}){
   if(d.track===-2){
     if(act==='seek')cloudCommand('seek',extra.ms)
@@ -63,7 +75,7 @@ function sendCommand(d,act,extra={}){
   }
   if(!local)return
   let cmd={act,id:d.track,...extra}
-  if(act==='play'||act==='options')Object.assign(cmd,{queue:d.queue,random:d.isRandom,repeat:d.repeat,priority:d.nextUp??-1})
+  if(act==='play'||act==='options')Object.assign(cmd,{queue:d.queue,slot:d.queue[d.slot]===d.track?d.slot:d.queue.indexOf(d.track),random:d.isRandom,repeat:d.repeat,priority:d.nextUp??-1})
   nativePlayer.control(JSON.stringify(cmd))
   if(act!=='options')d.holdUntil=performance.now()+450
 }
@@ -80,6 +92,7 @@ function followAudio(d,now){
     return
   }
   const changed=d.track!==state.id
+  if(Number.isInteger(state.slot)&&d.queue[state.slot]===state.id)d.slot=state.slot
   if(changed){
     d.track=state.id;setRecent(state.id)
     if(d.track===d.nextUp)d.nextUp=null

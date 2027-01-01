@@ -14,7 +14,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 
-// Only the official client owns the account, playback queue and audio stream.
+// App-linked playback stays separate from the optional read-only library session.
 final class CloudPlayer {
     private static final String PACKAGE="com.netease.cloudmusic";
     private final MainActivity host;

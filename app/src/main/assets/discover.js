@@ -57,20 +57,23 @@ function catalogRows(rows,source){
 function renderDaily(){
   const d=devices[0]
   if(!d)return
-  const official=serviceDaily.length>0
+  const personal=memberDaily()
+  const logged=shelf?.mode==='member'
+  const official=personal.length>0||(!logged&&serviceDaily.length>0)
   const day=Number(chartDay)||0
   const history=[...historyCloud,...(local?recent.slice(0,10).map(i=>songs[i]):[])]
-  recommendations=official?serviceDaily:ranked(chart,history,day+round*283997).slice(0,20)
+  recommendations=logged?personal:official?serviceDaily:ranked(chart,history,day+round*283997).slice(0,20)
   const total=recommendations.length
-  const label=official?'网易云 · 每日推荐':'Lume 今日推荐'
-  const note=official?'网易云音乐媒体服务提供':history.length?'网易云飙升榜 · 根据近期歌手在本机排序':'选自网易云飙升榜 · 每日更新'
+  const label=logged||official?'网易云 · 每日推荐':'Lume 今日推荐'
+  const note=logged?(personal.length?'账号同步 · '+shelfClock(shelf.updated):'账号未返回今日推荐'):official?'网易云音乐媒体服务提供':history.length?'网易云飙升榜 · 根据近期歌手在本机排序':'选自网易云飙升榜 · 每日更新'
   let html='<div class="dailyHeading"><div><h2>'+label+'</h2><small>'+note+'</small></div>'
   if(total&&!official)html+='<button data-act="rerank">换一批</button>'
   html+='</div>'
   if(total){
     html+=catalogRows(recommendations.slice(0,expanded?total:4),'day')
     if(total>4)html+='<button class="revealList" data-act="expandDay">'+(expanded?'收起':'查看全部 '+total+' 首')+'</button>'
-  }else html+='<button class="revealList" data-act="reloadDay">'+(loading?'正在加载推荐…':'推荐暂不可用，点此重试')+'</button>'
+  }else if(logged)html+=shelfButton('sRefresh',shelfBusy?'正在同步…':'刷新账号推荐','revealList')
+  else html+='<button class="revealList" data-act="reloadDay">'+(loading?'正在加载推荐…':'推荐暂不可用，点此重试')+'</button>'
   d.$('.dailyFeed').innerHTML=html
 }
 async function loadDaily(force=false){
@@ -94,7 +97,7 @@ window.lumeServiceDaily=rows=>{
 function startDiscover(){
   cloudCommand('daily')
   loadDaily()
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadDaily()})
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadDaily();renderDaily()}})
 }
 function searchOnline(d,instant=false){
   if(!instant)clearChoice(d)
@@ -147,7 +150,7 @@ function playChoice(d,item,open=false){
       retry.className='remoteRetry'
       retry.dataset.act='openSong'
       retry.innerHTML='<span>未切歌？在网易云打开「'+escapeText(item.title)+'」</span>'+icon('right')
-      d.$(d.page==='search'?'.catalogResults':'.dailyFeed').prepend(retry)
+      d.$(d.page==='library'?'.shelf':d.page==='search'?'.catalogResults':'.dailyFeed').prepend(retry)
     },3200)
   }
 }
@@ -198,6 +201,7 @@ function discoverAction(d,cmd,raw){
       const item=list[+at]
       if(!item)return true
       if(cmd==='chooseOnline'){
+        if(local&&localMatch(item)>=0&&playMatched(d,list.map(localMatch),+at,'本机匹配'))break
         if(!manualPlan||!plan.length)plan=list.slice(+at+1).slice(0,50)
         playChoice(d,item)
       }else if(sameSong(cloudStatus.track,item))d.notice('这首歌正在播放')

@@ -22,6 +22,7 @@ public final class MainActivity extends Activity {
     private DisplayMode display;
     private CloudPlayer cloud;
     private Catalog catalog;
+    private CloudShelf shelf;
     private int lyricId;
     private String lyricKey;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -37,6 +38,7 @@ public final class MainActivity extends Activity {
         display=new DisplayMode(this,frame);
         cloud=new CloudPlayer(this);
         catalog=new Catalog(this);
+        shelf=new CloudShelf(this);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -52,6 +54,11 @@ public final class MainActivity extends Activity {
                 String path=u.getPath();
                 if("https".equals(u.getScheme())&&"lume.invalid".equals(u.getAuthority())&&path!=null){
                     try{
+                        if(path.equals("/googlesansflex.ttf")||path.equals("/notosanssc.ttf")||path.equals("/chillround.ttf")){
+                            int font=path.equals("/googlesansflex.ttf")?R.font.googlesansflex:
+                                path.equals("/chillround.ttf")?R.font.chillround:R.font.notosanssc;
+                            return new WebResourceResponse("font/ttf",null,getResources().openRawResource(font));
+                        }
                         if(path.matches("/[a-z]+\\.(html|js|css|png)")){
                             String mime=path.endsWith(".png")?"image/png":path.endsWith(".js")?"application/javascript":path.endsWith(".css")?"text/css":"text/html";
                             return new WebResourceResponse(mime,mime.startsWith("image")?null:"UTF-8",getAssets().open(path.substring(1)));
@@ -100,7 +107,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();web.onResume();display.resume(true);cloud.resume();}
     @Override protected void onPause(){cloud.pause();display.resume(false);web.onPause();super.onPause();}
     @Override protected void onDestroy(){
-        worker.shutdown();cloud.destroy();catalog.close();
+        worker.shutdown();cloud.destroy();catalog.close();shelf.close();
         if(web!=null){frame.removeView(web);web.removeJavascriptInterface("LumeNative");web.destroy();web=null;}
         super.onDestroy();
     }
@@ -117,7 +124,11 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int code,Intent data){
         super.onActivityResult(request,code,data);
         if(code!=RESULT_OK||data==null)return;
-        if(request==43){
+        if(request==44){
+            String mode=data.getStringExtra("mode");
+            if("member".equals(mode)||"playlist".equals(mode)||"public".equals(mode))
+                shelf.command(mode,data.getStringExtra("id"));
+        }else if(request==43){
             if(data.getData()!=null)catalog.folder(data.getData());
         }else if(request==42){
             final int target=lyricId;
@@ -151,6 +162,11 @@ public final class MainActivity extends Activity {
         }
     }
     final class Bridge {
+        @JavascriptInterface public boolean animations(){return android.animation.ValueAnimator.areAnimatorsEnabled();}
+        @JavascriptInterface public void shelf(String action,String id){
+            if(action==null||id==null||id.length()>18||!action.matches("restore|refresh|connect|detail|logout|cancel"))return;
+            runOnUiThread(()->{if(web!=null){ready=true;shelf.command(action,id);}});
+        }
         @JavascriptInterface public String library(){return Library.display(MainActivity.this);}
         @JavascriptInterface public void pick(int id){runOnUiThread(()->pickFiles(id!=-1,id));}
         @JavascriptInterface public String viewport(){return display.viewport;}
@@ -176,6 +192,7 @@ public final class MainActivity extends Activity {
             catch(ActivityNotFoundException e){toast("无法选择文件夹");}
         });}
         @JavascriptInterface public String state(){return Playback.snapshot;}
+        @JavascriptInterface public String resumeState(){return Library.prefs(MainActivity.this).getString("resume","{}");}
         @JavascriptInterface public void control(String data){
             if(data==null||data.length()>256000)return;
             runOnUiThread(()->{

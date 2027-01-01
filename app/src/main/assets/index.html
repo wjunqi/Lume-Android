@@ -6,13 +6,16 @@
 <meta name="theme-color" content="#f5f9fc">
 <meta name="color-scheme" content="light">
 <title>Lume</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; font-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="player.css">
 <link rel="stylesheet" href="focus.css">
 <link rel="stylesheet" href="deck.css">
 <link rel="stylesheet" href="mobile.css">
 <link rel="stylesheet" href="discover.css">
+<link rel="stylesheet" href="shelf.css">
+<link rel="stylesheet" href="material.css">
+<link rel="stylesheet" href="tones.css">
 </head>
 <body>
 <div id="stage"></div>
@@ -25,14 +28,14 @@
     <div class="pages">
       <section class="page discover" data-tab="home" aria-label="每日推荐">
         <div class="banner">
-          <div class="ice"></div>
+          <div class="ice" aria-hidden="true"></div>
           <header class="brandline">
             <div class="logo"><span data-icon="logo"></span>Lume</div>
-            <button class="account" data-act="cloud" aria-label="网易云音乐联动"><span class="cloudIcon" data-icon="cloud"></span></button>
+            <button class="account" data-act="tab" data-value="library" aria-label="网易云音乐库"><span class="cloudIcon" data-icon="cloud"></span></button>
           </header>
           <div class="intro">
             <div class="date"></div>
-            <h1>我的音乐</h1>
+            <h1>听点音乐</h1>
             <div class="actions">
               <button class="primary" data-act="all"><span data-icon="play"></span>播放全部</button>
               <button class="circle frost" data-act="random" aria-label="随机播放" data-icon="shuffle"></button>
@@ -66,10 +69,11 @@
         <div class="results"></div>
       </section>
       <section class="page library" data-tab="library" hidden aria-label="我的音乐">
-        <header><h1>我的音乐</h1></header>
-        <button class="profile" data-act="cloud"><span data-icon="cloud"></span><span><b>网易云音乐</b><small>连接官方 App 的当前播放</small></span><span data-icon="right"></span></button>
-        <div class="devicePanel"><button data-act="import"><span data-icon="plus"></span>导入音乐</button><button data-act="words">歌词设置</button><button data-act="account">关于 Lume</button></div><div class="libnav">
-          <button data-act="lib" data-value="liked" aria-pressed="true">我喜欢</button>
+        <header><h1>我的音乐</h1><button data-act="account" aria-label="关于 Lume" data-icon="dots"></button></header>
+        <div class="shelf"></div>
+        <button class="profile" data-act="cloud"><span data-icon="cloud"></span><span><b>联动官方 App</b><small>连接官方 App 的当前播放</small></span><span data-icon="right"></span></button>
+        <div class="devicePanel"><button data-act="import"><span data-icon="plus"></span>导入音乐</button><button data-act="words">歌词设置</button><button data-act="queue">播放队列</button></div><div class="libnav">
+          <button data-act="lib" data-value="liked" aria-pressed="true">本机收藏</button>
           <button data-act="lib" data-value="recent">最近播放</button>
           <button data-act="lib" data-value="playlists">我的歌单</button>
         </div>
@@ -95,7 +99,7 @@
     <div class="wash"></div>
     <header class="topbar">
       <button class="collapse" data-act="collapse" data-icon="down" aria-label="收起播放器"></button>
-      <div class="source"></div>
+      <div class="source"><b>正在播放</b><small></small></div>
       <button data-act="cover" class="brief" aria-label="显示封面"></button>
       <button class="moreNow" data-act="more" aria-label="更多操作" data-icon="dots"></button>
       <button class="headLike" data-act="like"></button>
@@ -140,7 +144,7 @@
     </div>
     <div class="console">
       <div class="scrub">
-        <div class="rail"><div class="line"></div></div>
+        <div class="rail"><div class="line"><i class="squiggle"></i></div></div>
         <input type="range" aria-label="播放进度" min="0" value="0" step="0.1">
         <div class="time"><span></span><span></span></div>
       </div>
@@ -152,9 +156,9 @@
         <button data-act="repeat" data-icon="repeat" aria-label="循环模式"></button>
       </div>
       <div class="extras">
-        <button data-act="lyrics" data-icon="lyrics" aria-label="歌词"></button>
+        <button data-act="lyrics" aria-label="歌词"><span data-icon="lyrics"></span>歌词</button>
         <button data-act="focus" aria-label="横屏播放"><span data-icon="expand"></span>横屏播放</button>
-        <button data-act="queue" data-icon="queue" aria-label="播放队列"></button>
+        <button data-act="queue" aria-label="播放队列"><span data-icon="queue"></span>队列</button>
       </div>
     </div>
   </section>
@@ -171,11 +175,14 @@
 </article>
 </template>
 <script src="icons.js"></script>
+<script src="symbols.js"></script>
+<script src="material.js"></script>
 <script src="mobile.js"></script>
 <script src="music.js"></script>
 <script src="viewport.js"></script>
 <script src="cloud.js"></script>
 <script src="discover.js"></script>
+<script src="shelf.js"></script>
 <script src="words.js"></script>
 <script src="app.js"></script>
 </body>

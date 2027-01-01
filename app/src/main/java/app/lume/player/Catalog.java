@@ -76,7 +76,7 @@ final class Catalog {
             c.setConnectTimeout(5500);c.setReadTimeout(7000);c.setInstanceFollowRedirects(false);
             c.setUseCaches(false);
             c.setRequestProperty("Accept","application/json");
-            c.setRequestProperty("User-Agent","Lume/0.3.0 (https://github.com/wjunqi/Lume-Android)");
+            c.setRequestProperty("User-Agent","Lume/0.4.0 (https://github.com/wjunqi/Lume-Android)");
             if(c.getResponseCode()!=200)throw new IOException();
             try(InputStream in=c.getInputStream();ByteArrayOutputStream buf=new ByteArrayOutputStream()){
                 byte[] block=new byte[8192];
@@ -89,7 +89,7 @@ final class Catalog {
             }
         }finally{c.disconnect();}
     }
-    private static JSONObject netease(String path,int limit) throws Exception{
+    static JSONObject netease(String path,int limit) throws Exception{
         JSONObject response=new JSONObject(read(API+path,limit));
         if(response.optInt("code")!=200)throw new IOException();
         return response;

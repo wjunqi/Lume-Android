@@ -31,7 +31,7 @@ const names=(i,current=false)=>'<span class="names"><b>'+(current?wave:'')+escap
 const palettes=new Map()
 const cover=document.querySelector('#art')
 installTheme()
-// Sample five regions of the selected cover. Limit brightness for white controls.
+// Sample five cover regions for the player's tonal palette.
 function palette(i,img=null){
  if(palettes.has(i))return palettes.get(i)
  const c=document.createElement('canvas')

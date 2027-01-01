@@ -1,5 +1,7 @@
 /.private/
 /build/
+/app/build/
+/.kotlin/
 /local.properties
 /.idea/
 /.gradle/

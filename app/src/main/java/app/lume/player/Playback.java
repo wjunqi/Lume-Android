@@ -7,6 +7,10 @@ import android.media.session.*;
 import android.net.Uri;
 import android.os.*;
 import android.widget.Toast;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.exoplayer.ExoPlayer;
 import java.util.*;
 import org.json.*;
 
@@ -15,11 +19,11 @@ public final class Playback extends Service {
     static volatile boolean live=false;
     final Handler timer=new Handler(Looper.getMainLooper());
     final ArrayList<Integer> queue=new ArrayList<>();
-    int id=-1,repeat,priority=-1;
-    long pending;
+    int id=-1,repeat,priority=-1,slot=-1;
+    long pending,lastSaved;
     boolean random,playing,ready,resume;
     JSONObject track;
-    MediaPlayer player;
+    ExoPlayer player;
     MediaSession session;
     AudioManager manager;
     AudioFocusRequest focus;
@@ -88,6 +92,9 @@ public final class Playback extends Service {
                     queue.clear();
                     for(int k=0;k<q.length();k++)if(q.optInt(k,-1)>=0)queue.add(q.getInt(k));
                     random=cmd.optBoolean("random");repeat=cmd.optInt("repeat");priority=cmd.optInt("priority",-1);
+                    slot=cmd.optInt("slot",-1);
+                    if(slot<0||slot>=queue.size()||queue.get(slot)!=cmd.optInt("id",-1))slot=queue.indexOf(cmd.optInt("id",-1));
+                    if("options".equals(act))publish(true);
                 }
                 if("play".equals(act)){
                     int next=cmd.getInt("id");
@@ -106,7 +113,7 @@ public final class Playback extends Service {
     }
     void load(int next,long time){
         try{
-            dropPlayer();
+            ready=false;
             id=next;pending=Math.max(0,time);
             track=Library.songs(this).getJSONObject(id);
             playing=true;resume=false;
@@ -115,31 +122,37 @@ public final class Playback extends Service {
                 .putString(MediaMetadata.METADATA_KEY_ARTIST,track.optString("artist"))
                 .putString(MediaMetadata.METADATA_KEY_ALBUM,track.optString("album"))
                 .putLong(MediaMetadata.METADATA_KEY_DURATION,track.optLong("duration")).build());
-            player=new MediaPlayer();
-            player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);
-            player.setAudioAttributes(audio);
-            player.setDataSource(this,Uri.parse(track.getString("uri")));
-            player.setOnPreparedListener(p->{
-                if(p!=player)return;
-                ready=true;
-                if(pending>0)seek(pending);
-                if(playing)play();else publish(true);
-            });
-            player.setOnErrorListener((p,w,e)->{if(p==player)fail();return true;});
-            player.setOnSeekCompleteListener(p->{if(p==player&&ready)publish(true);});
-            player.setOnCompletionListener(p->{if(p==player)skip(1,true);});
+            Uri uri=Uri.parse(track.getString("uri"));
+            if(!"content".equals(uri.getScheme()))throw new IllegalArgumentException();
+            if(player==null){
+                player=new ExoPlayer.Builder(this).build();
+                player.setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL);
+                player.addListener(new Player.Listener(){
+                    @Override public void onPlaybackStateChanged(int state){
+                        if(player==null)return;
+                        if(state==Player.STATE_READY){ready=true;publish(true);}
+                        else if(state==Player.STATE_ENDED && playing)skip(1,true);
+                    }
+                    @Override public void onPlayerError(PlaybackException error){fail();}
+                });
+            }
+            if(slot<0||slot>=queue.size()||queue.get(slot)!=next)slot=queue.indexOf(next);
+            player.pause();
+            player.setMediaItem(MediaItem.fromUri(uri),pending);
+            player.prepare();
+            play();
             publish(true);
-            player.prepareAsync();
         }catch(Exception e){fail();}
     }
     void skip(int delta,boolean auto){
         if(queue.isEmpty()||id<0){pause();return;}
-        int slot=queue.indexOf(id);
+        if(slot<0||slot>=queue.size()||queue.get(slot)!=id)slot=queue.indexOf(id);
         if(auto&&repeat==2){load(id,0);return;}
-        if(delta>0&&priority>=0&&queue.contains(priority)){int n=priority;priority=-1;load(n,0);return;}
+        if(delta>0&&priority>=0&&queue.contains(priority)){int n=priority;priority=-1;slot=queue.indexOf(n);load(n,0);return;}
         if(random&&queue.size()>1)delta=1+new Random().nextInt(queue.size()-1);
         else if(auto&&repeat==0&&!random&&slot==queue.size()-1){pause();seek(0);return;}
-        load(queue.get(Math.floorMod(slot+delta,queue.size())),0);
+        slot=Math.floorMod(slot+delta,queue.size());
+        load(queue.get(slot),0);
     }
     void play(){
         if(player==null)return;
@@ -147,17 +160,18 @@ public final class Playback extends Service {
             startForeground(101,notification());
             if(manager.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){pause();return;}
             playing=true;resume=false;
-            if(ready)player.start();
+            if(player.getPlaybackState()==Player.STATE_ENDED)player.seekTo(0);
+            player.play();
             timer.removeCallbacks(tick);timer.post(tick);publish(true);
         }catch(Exception e){fail();}
     }
     void seek(long ms){
         pending=Math.max(0,ms);
-        if(ready&&player!=null)player.seekTo(pending,MediaPlayer.SEEK_CLOSEST);
+        if(player!=null)player.seekTo(pending);
         publish(true);
     }
     void pauseInternal(){
-        if(ready&&player!=null&&player.isPlaying())player.pause();
+        if(player!=null)player.pause();
         playing=false;timer.removeCallbacks(tick);publish(true);
         stopForeground(STOP_FOREGROUND_DETACH);
     }
@@ -165,7 +179,16 @@ public final class Playback extends Service {
     void publish(boolean update){
         if(id<0||track==null)return;
         long time=ready&&player!=null?player.getCurrentPosition():pending;
-        snapshot="{\"id\":"+id+",\"ms\":"+time+",\"playing\":"+playing+"}";
+        snapshot="{\"id\":"+id+",\"slot\":"+slot+",\"ms\":"+time+",\"playing\":"+playing+"}";
+        long now=SystemClock.elapsedRealtime();
+        if(update||now-lastSaved>=5000){
+            lastSaved=now;
+            try{
+                JSONObject saved=new JSONObject(snapshot).put("playing",false).put("queue",new JSONArray(queue))
+                    .put("random",random).put("repeat",repeat).put("priority",priority);
+                Library.prefs(this).edit().putString("resume",saved.toString()).apply();
+            }catch(JSONException ignored){}
+        }
         if(!update)return;
         long flags=PlaybackState.ACTION_SEEK_TO|PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_SKIP_TO_PREVIOUS|
             PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_STOP|PlaybackState.ACTION_PLAY_PAUSE;
@@ -181,7 +204,7 @@ public final class Playback extends Service {
     }
     void dropPlayer(){
         timer.removeCallbacks(tick);ready=false;
-        if(player!=null){player.release();player=null;}
+        if(player!=null){ExoPlayer old=player;player=null;old.release();}
     }
     public void onDestroy(){
         live=false;snapshot="{}";dropPlayer();unregisterReceiver(unplug);

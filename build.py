@@ -1,5 +1,5 @@
-"""Build Lume using JDK 17/21 and Android SDK 35. Standard library only."""
-import os, secrets, shutil, subprocess, tempfile, zipfile, hashlib
+"""Build Lume using Gradle, JDK 17/21 and Android SDK 35. Sign outside Gradle."""
+import os, secrets, shutil, subprocess, tempfile, hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -12,7 +12,7 @@ JDK = Path(os.environ['JAVA_HOME']) / 'bin'
 EXE = '.exe' if os.name == 'nt' else ''
 out = ROOT / 'build'
 out.mkdir(exist_ok=True)
-apk = out/'Lume-0.3.0.apk'
+apk = out/'Lume-0.4.0.apk'
 keys = Path(os.environ.get('LUME_SIGN_DIR', ROOT/'.private')).resolve()
 keys.mkdir(mode=0o700, parents=True, exist_ok=True)
 store, password = keys/'Lume.p12',keys/'keystore.pass'
@@ -28,24 +28,12 @@ def sign_tool(*args):
 
 if not API.is_file() or not (TOOLS/'lib/d8.jar').is_file():
     raise SystemExit('Set ANDROID_HOME with Android platform 35 and Build Tools 35.0.0 installed.')
+gradle = os.environ.get("LUME_GRADLE") or str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew"))
+run(gradle, ":app:assembleRelease")
+unsigned = ROOT/"app/build/outputs/apk/release/app-release-unsigned.apk"
 with tempfile.TemporaryDirectory(dir=out) as temp:
     tmp=Path(temp)
-    classes,gen,dex = (tmp/x for x in ('classes','generated','dex'))
-    for d in (classes,gen,dex): d.mkdir()
-    aapt=TOOLS/('aapt2'+EXE)
-    run(aapt,'compile','--dir',MAIN/'res','-o',tmp/'res.zip')
-    run(aapt,'link','-I',API,'--java',gen,'--manifest',MAIN/'AndroidManifest.xml',
-        '-A', MAIN/'assets','-o',tmp/'app.apk',tmp/'res.zip')
-    java('javac','-encoding','UTF-8','-g:none','-source','8','-target','8',
-        '-bootclasspath',os.pathsep.join(map(str,[API,TOOLS/'core-lambda-stubs.jar'])),
-        '-d', classes,*(MAIN/'java').rglob('*.java'),*gen.rglob('*.java'))
-    with zipfile.ZipFile(tmp/'code.jar','w') as jar:
-        for f in classes.rglob('*.class'): jar.write(f,f.relative_to(classes).as_posix())
-    java('java','-cp',TOOLS/'lib/d8.jar','com.android.tools.r8.D8','--release',
-        '--min-api','26','--lib',API,'--output',dex,tmp/'code.jar')
-    with zipfile.ZipFile(tmp/'app.apk','a') as package:
-        for f in dex.glob('*.dex'): package.write(f,f.name)
-    run(TOOLS/('zipalign'+EXE),'-f','4',tmp/'app.apk',tmp/'aligned.apk')
+    shutil.copyfile(unsigned, tmp/'aligned.apk')
     if not store.exists() and not password.exists():
         password.write_text(secrets.token_hex(28),encoding='ascii')
         password.chmod(0o600)

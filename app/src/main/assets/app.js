@@ -21,11 +21,13 @@ class Lume{
    this.queue=[...ids];this.origin='本地音乐';this.isRandom=false;this.repeat=0
    this.query='';this.dialog='';this.lastIndex=-1;this.paletteSide=0;this.reading=false
    this.$$(' [data-icon]').forEach(b=>b.innerHTML=icon(b.dataset.icon))
+   materialInit(this)
    const time=new Date()
    this.$('.date').innerHTML=icon('cal')+ (time.getMonth()+1)+' 月 '+time.getDate()+' 日  ·  星期'+'日一二三四五六'[time.getDay()]
    this.$('.count').textContent=songs.length+' 首'
    this.$('.recommended').innerHTML=this.rows(today)
    this.queue=[...today]
+   if(local)restorePlayback(this)
    if(!local){
      this.el.classList.add('demo')
      this.$('.tracksHead h2').innerHTML='单曲<span class="trackNote">无声演示</span>'
@@ -48,7 +50,7 @@ class Lume{
    this.deckResize.observe(this.$('.stanza'))
  }
  rows(items,queue=false){
-   return items.map(i=>'<div class="row" data-id="'+i+'"><button data-act="'+(queue?'jump':'pick')+'" data-value="'+i+'" class="pick">'+art(i)+names(i,this.track===i)+'</button>'+
+   return items.map((i,k)=>'<div class="row" data-id="'+i+'" data-slot="'+k+'"><button data-act="'+(queue?'jump':'pick')+'" data-value="'+i+'" class="pick">'+art(i)+names(i,this.track===i&&(!queue||k===(this.slot??items.indexOf(i))))+'</button>'+
     (queue?'':btn('like','喜欢','heart',i))+btn(queue?'remove':'more',queue?'从队列移除':'更多操作',queue?'close':'dots',i)+'</div>').join('')
  }
  setScene(to){
@@ -99,13 +101,15 @@ class Lume{
    if(!leaving)this.syncLine(true)
  }
  theme(){
-   const tone=this.scene==='base'?'#f6f9fc':palette(this.track)[0]
+   const tone=this.scene==='base'?'#fafaf9':this.el.style.getPropertyValue('--paper')||'#fafaf9'
    document.querySelector('meta[name="theme-color"]').setAttribute('content',tone)
  }
  switchTab(page,focus=true){
    const prev=this.page;this.page=page
    this.$$('.page').forEach(p=>p.hidden=p.dataset.tab!==page)
+   this.el.dataset.destination=page
    this.$$('nav button').forEach(b=>b.dataset.value===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
+   if(prev==='library'&&page!=='library'&&shelfDetail)shelfBack(this)
    if(page==='home')loadDaily()
    if(page==='search'){
     this.search()
@@ -116,6 +120,7 @@ class Lume{
    }
    this.$('[data-tab='+page+']').scrollTop=0
    this.$('.base').classList.remove('scrolled')
+   if(prev!==page)materialPage(this,prev,page)
  }
  search(){
    if(searchOnline(this))return
@@ -144,6 +149,7 @@ class Lume{
    this.$$('[data-act=like]').forEach(b=>{
     const id=b.dataset.value==null?this.track:+b.dataset.value
     const on=likes.has(id);b.classList.toggle('hearted',on)
+     if(icons.heartfill)b.innerHTML=icon(on?'heartfill':'heart')
     b.setAttribute('aria-label',on?'取消喜欢':'喜欢')
     b.setAttribute('aria-pressed',on)
     if(!b.children.length)b.innerHTML=icon('heart')
@@ -157,13 +163,14 @@ class Lume{
     if(d.page==='library'&&d.library==='liked')d.myLibrary()
    }
    if(this.dialog==='more')this.close()
-   this.notice(likes.has(i)?'已添加到「我喜欢」':'已取消喜欢')
+   this.notice(likes.has(i)?'已添加到「本机收藏」':'已取消喜欢')
  }
  wash(){
    const i=this.track
    let layers=this.$$('.wash')
    const idx=this.paletteSide=1-this.paletteSide
    const colors=palette(i)
+   applyAlbumColors(this.el,colors)
    colors.forEach((c,n)=>layers[idx].style.setProperty('--'+'abcde'[n],c))
    layers[idx].classList.add('visible');layers[1-idx].classList.remove('visible')
    if(!gallery)this.theme()
@@ -171,7 +178,7 @@ class Lume{
  refresh(){
    const t=this.track,s=songs[t]
    this.el.classList.toggle('linked',t===cloudId)
-   this.$('.source').textContent=t===cloudId?'网易云音乐':this.origin
+   this.$('.source small').textContent=t===cloudId?'网易云音乐':this.origin
    this.$('.miniTrack').innerHTML=art(t)+names(t)
    this.$('.brief').innerHTML=art(t)+names(t)
    this.$('.album').className='album '+artClass(t)
@@ -226,7 +233,7 @@ class Lume{
    this.measured=texts;this.stanzaWidth=width;this.stanzaHeight=height
    const first=Math.max(0,Math.min(at-1,texts.length-3))
    const old=Array.from(view.children)
-   const animate=!force&&Math.abs(this.lastIndex-at)===1&&!matchMedia('(prefers-reduced-motion:reduce)').matches
+   const animate=!force&&Math.abs(this.lastIndex-at)===1&&!reducedMotion()
    const dir=Math.sign(at-this.lastIndex)
    const cell=height/3
    const rows=[]
@@ -297,7 +304,7 @@ class Lume{
    if(this.scene!=='focus'||force){
      const p=this.track===cloudId&&!cloudStatus.track?.duration?'0%':Math.min(100,this.position/s.dur*100)+'%'
      this.$('.miniBar i').style.width=p
-     this.$('.rail .line').style.width=p
+     this.$('.rail').style.setProperty('--p',p)
      const time=this.$('.time span:first-child'),label=stamp(this.position)
      if(time.textContent!==label)time.textContent=label
      if(!this.scrubbing)this.$('.scrub input').value=this.position
@@ -317,8 +324,9 @@ class Lume{
    }
    this.syncTime()
  }
- select(i,play=true){
+ select(i,play=true,slot=this.queue.indexOf(i)){
     if(cloudStatus.enabled)disconnectCloud(this)
+    this.slot=slot
     this.track=i;this.position=0;this.running=play;this.scrubbing=false
     setRecent(i)
     if(local)sendCommand(this,play?'play':'stop',{restart:true,ms:0})
@@ -329,12 +337,13 @@ class Lume{
  }
  skip(n){
    if(this.track===cloudId){if(n>0&&plannedNext(this))return;cloudCommand(n>0?'next':'prev');return}
-   let i=this.queue.indexOf(this.track)
+   let i=this.queue[this.slot]===this.track?this.slot:this.queue.indexOf(this.track)
    if(n>0&&this.nextUp!=null&&this.queue.includes(this.nextUp)){
      const j=this.nextUp;this.nextUp=null;this.select(j);return
    }
    if(this.isRandom&&this.queue.length>1)n=Math.floor(Math.random()*(this.queue.length-1))+1
-   this.select(this.queue[(i+n+this.queue.length)%this.queue.length])
+   const slot=(i+n+this.queue.length)%this.queue.length
+   this.select(this.queue[slot],true,slot)
  }
  toggle(){
    if(this.track===cloudId){cloudCommand(this.running?'pause':'play');return}
@@ -355,6 +364,8 @@ class Lume{
      if(this.track===cloudId)cloudCommand('queue')
    }
    this.dialog=type
+   clearTimeout(this.sheetTimer)
+   this.$('.shade').classList.remove('exiting')
    const body=this.$('.sheetBody')
    const item=songs[i]
    let html=''
@@ -367,12 +378,12 @@ class Lume{
    }else if(type==='cloud'){
      html=cloudSheet(this)
    }else if(type==='account'){
-     html='<h2>关于 Lume</h2><p>版本 0.3.0 · 本地音乐与网易云播放联动</p><p>轻点封面进入歌词，点当前句回到封面。横握手机进入唱片模式。搜索和推荐使用网易云公开曲目信息，自动歌词可在「歌词设置」中管理。</p><p>流畅度监测显示每秒界面帧数和最长帧间隔。点读数即可关闭。</p><button class="primary" data-act="meter">'+(this.$('.meter').hidden?'开启':'关闭')+'流畅度监测</button>'
+     html='<h2>关于 Lume</h2><p>版本 0.4.0 · 网易云音乐库测试版</p><p>轻点封面进入歌词，点当前句回到封面。横握手机进入唱片模式。搜索和推荐使用网易云公开曲目信息，自动歌词可在「歌词设置」中管理。</p><p>流畅度监测显示每秒界面帧数和最长帧间隔。点读数即可关闭。</p><button class="primary" data-act="meter">'+(this.$('.meter').hidden?'开启':'关闭')+'流畅度监测</button>'
    }else{
      const option=(a,l,ic)=>'<button class="option" data-act="'+a+'" data-value="'+i+'">'+icon(ic)+escapeText(l)+'</button>'
      html='<div class="optionTrack">'+art(i)+names(i)+'</div>'+
        (i!==this.track&&this.track!==cloudId?option('enqueue','下一首播放','next'):'')+
-       option('like',likes.has(i)?'取消喜欢':'添加到我喜欢','heart')+
+       option('like',likes.has(i)?'取消喜欢':'添加到本机收藏','heart')+
        (local?i===this.track?option('words','歌词设置','lyrics'):option('importLrc','指定 LRC 歌词','lyrics'):'')+option('lookup','查看歌手 · '+item.artist,'search')+
        option('record','查看专辑 · '+item.album,'album')+
        (i===this.track?option('focus','横屏播放','expand'):'')
@@ -386,7 +397,7 @@ class Lume{
  }
  close(){
    this.dialog=''
-   this.$('.shade').hidden=true;this.$('.sheetBody').innerHTML=''
+   dismissSheet(this)
    this.el.classList.remove('hasSheet')
    this.$('.base').inert=this.scene!=='base'
    this.$('.player').inert=this.scene==='base'
@@ -399,6 +410,7 @@ class Lume{
    else if(this.scene==='focus')this.leaveFocus()
    else if(this.scene==='lyrics')this.setScene('cover')
    else if(this.scene==='cover')this.setScene('base')
+   else if(this.page==='library'&&shelfDetail)shelfBack(this)
    else if(this.page==='library'&&this.playlist!==null){this.playlist=null;this.myLibrary()}
    else if(this.page!=='home')this.switchTab('home')
  }
@@ -452,12 +464,12 @@ class Lume{
    const region=button.closest('.recommended,.collection,.results')
    this.queue=Array.from(region.querySelectorAll('.row'),r=>+r.dataset.id)
    this.nextUp=null
-   this.origin=this.page==='home'?'本地音乐':this.page==='search'?'搜索结果':(this.playlist===null?(this.library==='liked'?'我喜欢':'最近播放'):mixes[this.playlist][0])
+   this.origin=this.page==='home'?'本地音乐':this.page==='search'?'搜索结果':(this.playlist===null?(this.library==='liked'?'本机收藏':'最近播放'):mixes[this.playlist][0])
    this.select(id);this.setScene('cover')
  }
  action(b){
    const cmd=b.dataset.act,raw=b.dataset.value,i=raw==null?this.track:+raw
-   if(wordAction(this,cmd)||discoverAction(this,cmd,raw))return
+   if(shelfAction(this,cmd,raw)||wordAction(this,cmd)||discoverAction(this,cmd,raw))return
    switch(cmd){
     case 'cloudJump':cloudCommand('jump',raw);this.close();break
     case 'meter':this.close();toggleMeter(this);break
@@ -485,11 +497,14 @@ class Lume{
       this.isRandom=cmd==='random';this.queue=[...today];this.nextUp=null;this.origin=local?'本地音乐':'无声演示'
       this.select(this.isRandom?Math.floor(Math.random()*ids.length):today[0]);this.setScene('cover');break
     case 'pick':this.chooseFrom(b,i);break
-    case 'jump':this.select(i);this.close();if(this.scene==='base')this.setScene('cover');break
+    case 'jump':this.select(i,true,+b.closest('.row').dataset.slot);this.close();if(this.scene==='base')this.setScene('cover');break
     case 'remove':
       if(this.queue.length===1){this.notice('已是队列中最后一首');break}
-      const ix=this.queue.indexOf(i)
-      this.queue.splice(ix,1);if(i===this.track)this.select(this.queue[ix%this.queue.length],this.running)
+      const ix=+b.closest('.row').dataset.slot
+      const current=this.queue[this.slot]===this.track?this.slot:this.queue.indexOf(this.track)
+      this.queue.splice(ix,1)
+      if(ix===current)this.select(this.queue[ix%this.queue.length],this.running,ix%this.queue.length)
+      else this.slot=current-(ix<current?1:0)
       if(i===this.nextUp)this.nextUp=null
       sendCommand(this,'options')
       this.show(this.dialog==='localQueue'?'localQueue':'queue');break
@@ -550,9 +565,17 @@ class Lume{
    })
    const lines=this.$('.lyricLines')
    const delta=(e)=>[(e.clientX-drag.x)/drag.scale,(e.clientY-drag.y)/drag.scale]
+   const endPull=()=>{el.classList.remove('pulling');el.style.removeProperty('--pull')}
    el.addEventListener('pointermove',e=>{
      if(!drag||drag.id!==e.pointerId)return
      const [x,y]=delta(e)
+     if(!reducedMotion()&&this.scene!=='focus'&&!drag.tap.classList.contains('lyricBox')){
+       const mini=drag.tap.classList.contains('miniTrack')
+       if(Math.abs(y)>Math.max(9,Math.abs(x))&&(mini?y<0:y>0)){
+         el.style.setProperty('--pull',Math.min(el.clientHeight*.88,Math.abs(y))+'px')
+         el.classList.add('pulling')
+       }else endPull()
+     }
      if(drag.tap.classList.contains('lyricBox')&&!songs[this.track].noLyrics&&Math.abs(y)>7&&Math.abs(y)>Math.abs(x)){
        if(!this.dragging)this.ignoreUntil=0
        this.dragging=true
@@ -564,6 +587,7 @@ class Lume{
    el.addEventListener('pointerup',e=>{
      if(!drag||drag.id!==e.pointerId)return
      const [x,y]=delta(e),cls=drag.tap.classList;drag=null
+     endPull()
      if(Math.abs(x)>15||Math.abs(y)>15)this.ignoreUntil=performance.now()+175
      if(this.dragging){
        this.dragging=false;lines.classList.remove('dragging')
@@ -582,6 +606,7 @@ class Lume{
      else if(cls.contains('album')&&y< -50)this.setScene('lyrics')
    })
    el.addEventListener('pointercancel',()=>{
+     endPull()
      drag=null;this.dragging=false;lines.classList.remove('dragging');this.syncLine(true)
    })
    this.$('.lyricBox').addEventListener('wheel',e=>{
@@ -638,6 +663,7 @@ async function start(){
  startViewport()
  startCloud()
  startDiscover()
+ startShelf()
  if(local)followAudio(devices[0],performance.now())
  if(gallery&&location.hash!=='#home'){
    const preview=devices[1]||devices[0]

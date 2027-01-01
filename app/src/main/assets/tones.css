@@ -1,0 +1,139 @@
+@font-face{font-family:"Chill Round";src:url("chillround.ttf") format("truetype");font-style:normal;font-weight:400 800;font-display:swap}
+/* Each destination has its own color family. The same components keep their shape. */
+.phone{--ink:#202420;--sub:#525d59;--surface:#fafbf9;--low:#f1f4f2;--mid:#eff1f1;--high:#e5ebe8}
+.phone[data-destination=home]{--primary:#17654f;--on-container:#134839;--accent:#c7ecdb;--nav-fill:#c3ead8}
+.phone[data-destination=library]{--primary:#694598;--on-container:#432861;--accent:#ebddff;--nav-fill:#e7d8fa;--low:#f3f0f7}
+.phone[data-destination=search]{--primary:#8a4522;--on-container:#6e3519;--accent:#ffdfc8;--nav-fill:#ffdec8;--low:#faf2ec}
+nav button[aria-current]{color:var(--on-container)}
+nav button>span:before{background:var(--nav-fill)}
+nav button{color:#535959}
+.brandline .logo svg{color:#246250}
+.account .cloudIcon{background:#dce9fc;color:#2a4e7b}
+.banner .ice{background:#d3f1e2}
+.banner .intro,.linked .streamIntro,.date,.linked .streamIntro>span{color:#113f33}
+.actions .primary{background:#15654f}
+.actions .circle{color:#134839}
+.resultSong .num{background:#d9eade;color:#28553b}
+.dailyFeed .resultSong:nth-of-type(4n+3) .num{background:#f9e0ca;color:#744527}
+.dailyFeed .resultSong:nth-of-type(4n) .num{background:#e8dff7;color:#564574}
+.dailyFeed .resultSong:nth-of-type(4n+1) .num{background:#dbe7fa;color:#2d4b72}
+.resultSong:active,.row:active,.sList:active{background:var(--accent)}
+.revealList,.sImport{background:var(--low)}
+.library header>button,.shelfMark,.library .profile span:first-child{color:#614485;background:#efe7f9}
+.shelfCard{background:#eee4fb}
+.shelfMark,.sRefresh{background:#fdfaff}
+.shelfIntro b,.shelf .sSync button{color:#482c66}
+.shelf small,.shelfNote{color:#625970}
+.sSync{border-color:#d7c8e4}
+.shelfCard+.sList{background:#fbecef}
+.shelf .shelfCard+.sList .sIcon{background:#f8cedb;color:#973e62}
+.shelfCard+.sList .sIcon svg g{fill:currentColor}
+.sGroups button[aria-pressed=true],.sTag.matched{color:#533571}
+.sList .sIcon{background:#e6dcf6;color:#64498a}
+.sList:nth-child(even) .sIcon{background:#d1eae1;color:#20604a}
+.sList:nth-child(odd) .sIcon{background:#f7e1c9;color:#7c4d27}
+.library .profile{background:#edf2fb}
+.library .profile span:first-child{background:#dae8fb;color:#375a85}
+.search .field{background:#faeadd;color:#78513b}
+.search .field input::placeholder{color:#725b4c}
+.scope button[aria-pressed=true]{background:#ffdbc1;color:#683416}
+.search .resultSong .num{background:#f4dece;color:#69391c}
+.mini{background:var(--tint);color:var(--deep);transition:background-color .32s var(--standard)}
+.mini .miniToggle{background:var(--tone)}
+.mini .names small{color:var(--deep);opacity:.8}
+.miniBar{background:#141e2e12}
+.miniBar i{background:var(--tone)}
+.playerview :is(.status,.chin){color:var(--ink)}
+/* Cover, synced lyrics and reading modes share a single light canvas. */
+body.cinema,.player,.immersive .player{background:var(--paper,#fafbf9);color:var(--deep,#212620)}
+.player{--controlsH:clamp(188px,27cqh,252px);transition-property:transform,opacity,border-radius,visibility,background-color}
+.player .wash,.player .wash:before,.player .wash:after{display:none}
+.player .topbar{margin-inline:5cqw}
+.topbar .collapse,.topbar .moreNow,.player .meta .like{width:44px;height:44px;border-radius:50%;background:var(--layer);color:var(--deep)}
+.player .meta .like{margin:0;background:var(--tint);color:var(--tone);width:48px;height:48px}
+.player .meta .like.hearted{background:var(--tone);color:var(--paper)}
+.player .meta .like:before,.moreNow:before{display:none}
+.source{display:flex;flex:1;flex-direction:column;min-width:0;align-items:center;gap:3px;opacity:1;letter-spacing:0}
+.source b{font-size:16px;font-weight:590}
+.source small{font-size:12px;color:var(--tone);max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.player .album{border-radius:clamp(24px,8cqw,42px);box-shadow:none}
+.player .meta b{font-size:clamp(22px,6.9cqw,31px);font-weight:590}
+.player .meta small,.player .brief .names small,.player .textTitle small,.player .lyricsEmpty small{color:var(--deep);opacity:.74}
+.player .linePreview{bottom:6px;height:34px;color:var(--tone);font-weight:510}
+.player .brief .art{box-shadow:none;border-radius:12px}
+.player .lyricModes button{background:var(--tint);color:var(--deep);box-shadow:none}
+.player .lyricLines button,.player .transcript button,.stanza button>span{color:var(--deep);text-shadow:none;filter:none}
+.player .lyricLines button{opacity:.5;font-weight:520}
+.player .lyricLines button.near{opacity:.62}
+.player .lyricLines button.far{opacity:.42}
+.player .lyricLines button.current,.player .transcript button.current,.stanza button.current>span{color:var(--tone);opacity:1;text-shadow:none;font-weight:670}
+.player .transcript button.current:before{background:var(--tone)}
+.lyricsEmpty>span{display:grid;place-items:center;width:65px;height:65px;border-radius:22px;background:var(--tint);color:var(--tone)}
+.player .lyricsEmpty button{background:var(--tone);color:white}
+.console{border-radius:34px 34px 0 0;background:var(--layer);padding-top:11px;transition:background-color .32s var(--standard),transform .36s var(--standard)}
+.console:after{content:"";position:absolute;top:calc(100% - 1px);height:calc(var(--bt) + 1px);left:0;right:0;background:inherit}
+.time{color:var(--deep);opacity:.78}
+.rail{background:var(--tint);height:6px;top:9px}
+.rail .line,.rail .line:after{background:var(--tone)}
+.moving.playerview:not(.immersive) .rail{background:linear-gradient(to right,transparent 0 calc(var(--p) + 7px),var(--tint) calc(var(--p) + 7px) 100%)}
+.moving.playerview:not(.immersive) .squiggle:before{background:var(--tone);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14'%3E%3Cpath fill='none' stroke='black' stroke-width='3.4' d='M0 7 Q6 -1 12 7 T24 7'/%3E%3C/svg%3E") 0 center/24px 14px repeat-x}
+.controls{margin:0 -7px}
+.controls button,.controls button:first-child,.controls button:last-child{opacity:1;height:44px;width:44px;color:var(--deep)}
+.controls button[data-act=next],.controls button[data-act=prev]{background:var(--paper);width:clamp(45px,13.8cqw,58px);height:clamp(45px,13.8cqw,58px);border-radius:50%}
+.controls button[aria-pressed=true]{background:var(--tint);color:var(--tone)}
+.controls .bigToggle,.deckControls .deckToggle{background:var(--tone);color:#fff}
+.controls .bigToggle{width:clamp(62px,8.6cqh,78px);height:clamp(62px,8.6cqh,78px)}
+.player .extras{padding:0;margin-inline:-5px;gap:7px}
+.player .extras button{width:auto;height:42px;flex:1;gap:5px;opacity:1;background:var(--paper);color:var(--deep);font-weight:550;font-size:13px;white-space:nowrap}
+.player .extras button[data-act=focus]{padding:0;flex:1.4}
+.player .extras button[aria-pressed=true]{background:var(--tint);color:var(--tone)}
+.player .extras button[aria-pressed=true]:after{display:none}
+.player .extras span svg{width:20px;height:20px}
+.player button:focus-visible{outline-color:var(--tone)}
+.playerview .sheet{background:var(--paper);color:var(--deep);--primary:var(--tone);--accent:var(--tint);--on-container:var(--deep);--low:var(--layer)}
+/* The disc keeps real rotation. Artwork and controls use the same family as portrait. */
+.immersive .panorama{background:var(--paper)}
+.panorama .ambient{inset:3cqh auto 3cqh 2cqw;width:46cqw;border-radius:clamp(30px,10cqh,70px);background:var(--layer)}
+.panorama .platter{background:var(--tone);box-shadow:0 1.5cqh 4cqh -1.6cqh #19282736}
+.panorama .wax{background:var(--deep);box-shadow:none}
+.panorama .etched{background:repeating-radial-gradient(circle closest-side,#ffffff33 0 .6px,transparent 1px 3px);box-shadow:none}
+.panorama .label{box-shadow:0 0 0 .5cqh var(--tint)}
+.panorama .glint{opacity:.2}
+.panorama .spindle{background:var(--tint);box-shadow:0 0 0 .3cqh var(--tone)}
+.panorama .spindle:before{background:var(--deep);box-shadow:none}
+.panorama .deckSong{color:var(--deep);text-shadow:none}
+.panorama .deckSong small{color:var(--tone)}
+.panorama .deckSong small:before{background:var(--tone)}
+.deckHead{top:max(3.4cqh,var(--safe-top,0px));left:max(3.8cqw,var(--safe-left,0px));max-width:43cqw}
+.panorama .deckSong{min-width:0;overflow:hidden}
+.panorama .deckHead>button{flex:none}
+.immersive .panorama .platter{--diameter:min(38.8cqw,71cqh);top:calc(53% - var(--diameter)/2)}
+.immersive.quiet .panorama .platter{top:calc(50% - var(--diameter)/2)}
+.panorama .platter{transition:transform .23s,top .38s var(--standard)}
+.deckHead>button,.deckExit,.deckControls button:not(.deckToggle){background:var(--layer);color:var(--deep)}
+.deckHead>button{background:var(--paper)}
+.deckControls{gap:clamp(8px,1.5cqw,22px);margin-left:0}
+.deckControls .deckToggle:hover{background:var(--tone)}
+.deckControls button:not(.deckToggle):hover,.deckExit:hover{background:var(--tint)}
+.player :is(.linePreview,.lyricLines button,.transcript button,.stanza button>span){
+  font-family:"Google Sans Flex","Chill Round","Noto Sans SC",sans-serif;
+  font-variation-settings:"ROND" 100;
+  font-synthesis:none;font-weight:500;letter-spacing:.012em;
+  -webkit-text-stroke:.008em currentColor
+}
+.player :is(.lyricLines button.current,.transcript button.current,.stanza button.current>span){
+  font-weight:660;-webkit-text-stroke:.025em currentColor
+}
+.player .linePreview{font-size:15px;-webkit-text-stroke:.016em currentColor}
+@container (max-height:690px){
+  .player{--controlsH:175px;--hh:48px}
+  .console{padding-top:5px;border-radius:25px 25px 0 0}
+  .player .linePreview{height:29px;bottom:2px}
+  .controls .bigToggle{width:57px;height:57px}
+  .player .extras button{height:38px}
+}
+@container (max-width:345px){
+  .player .extras{gap:4px}
+  .player .extras button{font-size:12px;gap:3px}
+  .player .extras span svg{width:18px}
+}
