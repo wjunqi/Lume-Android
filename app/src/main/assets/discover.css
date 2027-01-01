@@ -1,0 +1,68 @@
+.dailyFeed,.catalogResults{padding:0 var(--side);margin-bottom:14px}
+.dailyHeading,.planHeading,.wordSwitch,.scope,.nowRow,.resultSong{display:flex;align-items:center}
+.dailyHeading,.planHeading,.wordSwitch{justify-content:space-between}
+.dailyHeading{margin:6px 0 12px;gap:8px}
+.dailyHeading small,.planHelp,.sheet .sourceNote,.searchHelp{color:#74808b;font-size:12px}
+.dailyHeading h2{font-size:19px;margin-bottom:3px}
+.dailyHeading button,.planHeading button,.revealList{font-size:13px;color:#465b6e;min-height:40px;flex:none}
+.revealList{width:100%;background:#f1f5f8;border-radius:15px;margin:9px 0}
+.resultSong{height:57px;gap:4px}
+.resultSong .pick{gap:12px;min-width:0}
+.resultSong .num{font-size:13px;font-variant-numeric:tabular-nums;color:#8392a2;min-width:22px;text-align:center}
+.resultSong>button+button{height:45px;width:42px;margin-right:-9px}
+.resultSong>button+button svg{width:18px;color:#596976}
+.resultSong b{font-size:15px}
+.resultSong small{font-size:12px}
+.resultSong .names{gap:3px}
+.resultSong .pick:active{opacity:.6}
+.scope{margin:-10px var(--side) 19px;gap:6px;background:#e8eff5;border-radius:15px;padding:4px}
+.scope button{flex:1;font-size:14px;color:#637180;height:36px;border-radius:12px}
+.scope [aria-pressed=true]{background:white;box-shadow:0 2px 6px #304c6712;color:#1b2431;font-weight:600}
+.catalogResults h2{font-size:17px;margin:0 0 8px}
+.searchHelp{text-align:center;margin-top:45px;font-size:14px}
+.nowRow{margin:8px var(--side) 14px;gap:14px}
+.nowRow .art{width:52px;height:52px;border-radius:12px;flex:none}
+.deckControls .deckQueue{opacity:.86;margin-left:1cqw}
+.deckControls .deckQueue svg{width:clamp(20px,5cqh,34px)}
+.hasSheet .toast{visibility:hidden}
+.linked.demo .recommended,.linked.demo .tracksHead{display:none}
+.remoteRetry{display:flex;margin:8px var(--side);padding:11px 15px;gap:10px;color:#283947;background:#eff5fa;border-radius:15px;font-size:13px;max-width:calc(100% - 2 * var(--side));text-align:left}
+.remoteRetry span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.remoteRetry svg{width:17px;flex:none}
+.planHeading,.sheet .resultSong,.wordSwitch{padding:0 var(--side)}
+.planHeading{font-size:16px;font-weight:600;margin-top:10px;min-height:36px}
+.sheet .planHelp,.sheet .sourceNote{margin-bottom:12px;line-height:1.55}
+.sheet .planHelp{font-size:13px}
+.wordSwitch{width:100%;height:50px;font-size:16px}
+.wordSwitch i{width:45px;background:#d7dfe7;border-radius:18px;padding:3px}
+.wordSwitch i:before{content:'';display:block;width:21px;height:21px;border-radius:50%;background:white;box-shadow:0 1px 3px #3240512b;transition:transform .18s}
+.wordSwitch[aria-checked=true] i{background:#24384c}
+.wordSwitch[aria-checked=true] i:before{transform:translateX(18px)}
+.linePreview{display:block;position:absolute;text-align:center;bottom:0;left:var(--pad);width:calc(100% - 2 * var(--pad));height:34px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;color:#ffffffe0}
+.artBox{padding-bottom:42px;gap:clamp(8px,2cqh,22px)}
+.album{width:min(calc(100cqw - 2 * var(--pad)),calc(100cqh - var(--controlsH) - var(--hh) - var(--pt) - var(--bt) - 13cqh - 70px))}
+.lyricview:not(.immersive) .lyricModes{gap:7px}
+.lyricview .brief{margin-right:105px}
+.lyricview .topbar .brief{min-width:0}
+.lyricLines.short{padding-bottom:10px}
+.lyricModes [data-act=words]{width:36px}
+.lyricModes [data-act=words] svg{width:19px}
+.emptyWords [data-act=read],.emptyWords [data-act=follow]{display:none}
+.lyricsEmpty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0 22px}
+.lyricsEmpty>span svg{width:32px;height:32px;opacity:.85}
+.lyricsEmpty b{font-size:22px}
+.lyricsEmpty small{color:#ffffffd6;font-size:14px;line-height:1.45}
+.lyricsEmpty button{margin-top:8px;font-weight:550;font-size:14px;background:#fff;color:#243344;border-radius:28px;padding:12px 20px}
+@container(max-height:680px){
+ .linePreview{font-size:13px;height:29px}
+ .artBox{padding-bottom:32px}
+ .album{width:min(calc(100cqw - 2 * var(--pad)),calc(100cqh - var(--controlsH) - var(--hh) - var(--pt) - var(--bt) - 117px))}
+}
+@container(aspect-ratio>1/1){
+ .sheet{max-width:620px;margin:auto auto 0}
+ .linePreview{display:none}
+ .album{width:min(40cqw,calc(100cqh - var(--pt) - var(--hh) - var(--bt) - 25px))}
+}
+@container (max-aspect-ratio: 8/5){
+ .deckControls{gap:1cqw}
+}

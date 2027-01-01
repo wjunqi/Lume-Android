@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
     private boolean importing,ready;
     private DisplayMode display;
     private CloudPlayer cloud;
+    private Catalog catalog;
     private int lyricId;
     private String lyricKey;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -35,6 +36,7 @@ public final class MainActivity extends Activity {
         setContentView(frame);
         display=new DisplayMode(this,frame);
         cloud=new CloudPlayer(this);
+        catalog=new Catalog(this);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -98,7 +100,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();web.onResume();display.resume(true);cloud.resume();}
     @Override protected void onPause(){cloud.pause();display.resume(false);web.onPause();super.onPause();}
     @Override protected void onDestroy(){
-        worker.shutdown();cloud.destroy();
+        worker.shutdown();cloud.destroy();catalog.close();
         if(web!=null){frame.removeView(web);web.removeJavascriptInterface("LumeNative");web.destroy();web=null;}
         super.onDestroy();
     }
@@ -115,7 +117,9 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int code,Intent data){
         super.onActivityResult(request,code,data);
         if(code!=RESULT_OK||data==null)return;
-        if(request==42){
+        if(request==43){
+            if(data.getData()!=null)catalog.folder(data.getData());
+        }else if(request==42){
             final int target=lyricId;
             final String key=lyricKey;
             worker.execute(()->{
@@ -153,9 +157,24 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void screen(boolean value){runOnUiThread(()->display.turn(value));}
         @JavascriptInterface public void scene(int mode){runOnUiThread(()->display.scene(mode));}
         @JavascriptInterface public void cloud(String act,String value){
-            if(act==null||value==null||value.length()>200)return;
+            if(act==null||value==null||value.length()>2048)return;
             runOnUiThread(()->cloud.action(act,value));
         }
+        @JavascriptInterface public void query(int nonce,String kind,String payload){
+            runOnUiThread(()->{
+                if(web==null)return;
+                // The page may be waiting for its hero image when scripts are already running.
+                ready=true;
+                catalog.query(nonce,kind,payload);
+            });
+        }
+        @JavascriptInterface public boolean hasFolder(){return catalog.hasFolder();}
+        @JavascriptInterface public void folder(boolean pick){runOnUiThread(()->{
+            if(!pick){catalog.folder(null);return;}
+            try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),43);}
+            catch(ActivityNotFoundException e){toast("无法选择文件夹");}
+        });}
         @JavascriptInterface public String state(){return Playback.snapshot;}
         @JavascriptInterface public void control(String data){
             if(data==null||data.length()>256000)return;

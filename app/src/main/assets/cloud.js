@@ -7,8 +7,8 @@ function cloudCommand(action,value=''){
   nativePlayer?.cloud?.(action,String(value))
 }
 function cloudQueueSheet(items,active,selectable){
-  let html='<h2>网易云播放队列</h2>'
-  if(!items.length)html+='<p>网易云 App 没有共享队列。你仍可以在播放页切换上一首和下一首。</p>'
+  let html='<div class="planHeading">网易云队列</div>'
+  if(!items.length)html+='<p class="planHelp">网易云暂未共享后续歌曲。</p>'
   else{
     if(items.length===200)html+='<p>最多显示队列中的前 200 首。</p>'
     if(!selectable)html+='<p>网易云 App 只允许查看此队列。</p>'
@@ -18,41 +18,43 @@ function cloudQueueSheet(items,active,selectable){
 }
 window.lumeQueue=result=>{
   const d=devices[0]
-  if(d?.dialog==='cloudQueue')d.$('.sheetBody').innerHTML=cloudQueueSheet(result.items,result.active,result.selectable)
+  remoteQueue=result
+  if(d)updateQueue(d)
+}
+function connectionNote(){
+  const status={trying:'正在连接媒体服务',unavailable:'未发现可用媒体服务',denied:'媒体服务未接受连接',disconnected:'媒体服务已断开',timeout:'媒体服务连接超时',connected:'媒体服务已连接'}
+  if(cloudStatus.route==='direct')return '已直连网易云媒体服务'
+  return (status[cloudStatus.service]||'等待连接')+(cloudStatus.route==='notification'?' · 使用通知联动':'')
 }
 function cloudLabel(){
   if(!cloudStatus.enabled)return '连接官方 App 的当前播放'
-  if(!cloudStatus.granted)return '需要允许通知使用权'
-  if(cloudStatus.track)return '已连接 · '+cloudStatus.track.title
+  if(cloudStatus.track)return cloudStatus.route==='direct'?'媒体服务已连接':'通知联动已连接'
+  if(!cloudStatus.granted&&cloudStatus.service!=='connected')return connectionNote()
   return cloudStatus.installed?'等待网易云音乐开始播放':'请先安装网易云音乐'
 }
 function cloudSheet(d){
   const {enabled,track,granted,installed}=cloudStatus
   const option=(act,label,ic,value='')=>'<button class="option" data-act="'+act+'" data-value="'+value+'">'+icon(ic)+label+'</button>'
   let body='<h2>网易云音乐</h2><p class="linkStatus">'+escapeText(cloudLabel())+'</p>'
-  if(!track){
-    body+='<p>在网易云 App 登录、查看每日推荐或歌单，播放一首歌后回到 Lume。联动支持封面、进度、暂停和切歌，具体取决于官方 App 提供的信息。</p>'
-    body+='<p>联动需要系统的通知使用权。Lume 仅使用网易云的媒体会话，不读取通知正文或账号密码。可随时在系统设置中撤销。</p>'
-  }else body+='<p>音频由网易云 App 播放。可为当前歌曲导入自己的 LRC 歌词，切歌后自动按歌名、歌手与专辑匹配。</p>'
-  if(!enabled||!granted)body+='<button class="primary" data-act="link">'+(granted?'连接当前播放':'授权并连接')+'</button>'
+  if(track)body+='<p>'+escapeText(track.title)+' · '+escapeText(track.artist)+'</p>'
+  if(enabled&&track)body+='<p>'+connectionNote()+'。'+(track.shared?'本曲已共享歌词。':'本曲未共享歌词，可开启自动匹配。')+'</p>'
+  if(!track)body+='<p>先在网易云 App 登录并播放一首歌。Lume 优先连接它公开的媒体服务。如果服务不可用，可选择通知联动。</p>'
+  if(!enabled)body+='<button class="primary" data-act="link">连接网易云媒体服务</button>'
   else if(track&&d.scene==='base')body+='<button class="primary" data-act="nowCloud">进入播放页</button>'
-  else if(!track)body+='<button class="primary" data-act="official">'+(installed?'打开网易云音乐':'访问网易云官网')+'</button>'
+  else if(!track)body+='<button class="primary" data-act="official">打开网易云音乐</button>'
   body+='<div class="cloudActions">'
   if(track){
-    body+=option('importLrc','导入 LRC 歌词','lyrics',cloudId)
+    body+=option('words','歌词设置','lyrics')
     body+=option('focus','横屏播放','expand')
   }
-  if(track||!enabled||!granted)body+=option('official',installed?'打开网易云音乐':'访问网易云官网','cloud')
+  if(track||!enabled)body+=option('official','打开网易云音乐','cloud')
+  if(enabled&&cloudStatus.route!=='direct'&&cloudStatus.service!=='trying')body+=option('link','重新尝试直连','cloud')
+  if(enabled&&!granted&&!track&&cloudStatus.service!=='trying')body+='<p>通知使用权允许访问系统媒体会话，Lume 不处理通知正文。</p>'+option('permissions','开启通知联动','right')
   if(enabled)body+=option('unlink','断开联动，返回本地音乐','close')
   if(granted)body+=option('permissions','管理通知使用权','right')
   return body+'</div>'
 }
 function cloudAction(d,act){
-  if(act==='cloudSearch'){
-    const q=d.$('.field input').value.trim()
-    if(q)cloudCommand('search',q)
-    return
-  }
   if(act==='nowCloud'){d.close();d.setScene('cover');return}
   if(act==='unlink'){d.close();disconnectCloud(d);d.notice('已断开网易云联动');return}
   if(act==='link'||act==='official')openWhenConnected=true
@@ -67,6 +69,7 @@ function leaveStream(d){
   d.scrubbing=false
   d.$('.scrub input').disabled=false
   d.savedLocal=null
+  remoteQueue=null
   delete songs[cloudId]
   cloudCover=''
   palettes.delete(cloudId)
@@ -107,22 +110,28 @@ function startCloud(){
 }
 function receiveCloud(status){
   const old=cloudStatus.track
+  const previous=cloudStatus
   cloudStatus=status
   if(!cloudReady)return
   const d=devices[0],r=status.track
   d.$('.profile small').textContent=cloudLabel()
-  if(!r||!status.enabled||!status.granted){
+  if(status.service!=='connected'&&serviceDaily.length){serviceDaily=[];renderDaily()}
+  if(!r||!status.enabled||(!status.granted&&status.route!=='direct')){
     leaveStream(d)
   }else{
     r.received=performance.now()
-    const changed=d.track!==cloudId||old?.key!==r.key||old?.duration!==r.duration
+    if(requestedSong&&sameSong(r,requestedSong))clearChoice(d)
+    const changed=d.track!==cloudId||old?.key!==r.key||old?.duration!==r.duration||old?.shared!==r.shared
+    trackPlay(r)
     if(d.track!==cloudId){
       d.savedLocal={id:d.track,position:d.position}
       if(local&&d.running)sendCommand(d,'pause')
-      if(d.dialog&&d.dialog!=='cloud')d.close()
+      if(d.dialog&&!['cloud','cloudQueue','words'].includes(d.dialog))d.close()
     }
     d.track=cloudId
     if(changed){
+      trackChanged(r)
+      updateQueue(d)
       if(d.dialog==='cloudQueue')cloudCommand('queue')
       d.$('.streamIntro h1').textContent=r.title
       d.scrubbing=false
@@ -139,6 +148,6 @@ function receiveCloud(status){
     if(openWhenConnected&&d.dialog==='cloud'){d.close();if(d.scene==='base')d.setScene('cover')}
     openWhenConnected=false
   }
-  if(d.dialog==='cloud'&&(!r||old?.key!==r.key))d.show('cloud')
+  if(d.dialog==='cloud'&&(!r||old?.key!==r.key||previous.route!==status.route||previous.service!==status.service))d.show('cloud')
 }
 window.lumeCloud=receiveCloud

@@ -12,7 +12,7 @@ JDK = Path(os.environ['JAVA_HOME']) / 'bin'
 EXE = '.exe' if os.name == 'nt' else ''
 out = ROOT / 'build'
 out.mkdir(exist_ok=True)
-apk = out/'Lume-0.2.0.apk'
+apk = out/'Lume-0.3.0.apk'
 keys = Path(os.environ.get('LUME_SIGN_DIR', ROOT/'.private')).resolve()
 keys.mkdir(mode=0o700, parents=True, exist_ok=True)
 store, password = keys/'Lume.p12',keys/'keystore.pass'

@@ -18,7 +18,7 @@ class Lume{
    this.$$=s=>Array.from(this.el.querySelectorAll(s))
    this.page='home';this.scene='base';this.library='liked';this.playlist=null
    this.sort='list';this.track=local?(recent[0]??today[0]):0;this.position=local?0:86;this.running=false
-   this.queue=[...ids];this.origin='每日推荐';this.isRandom=false;this.repeat=0
+   this.queue=[...ids];this.origin='本地音乐';this.isRandom=false;this.repeat=0
    this.query='';this.dialog='';this.lastIndex=-1;this.paletteSide=0;this.reading=false
    this.$$(' [data-icon]').forEach(b=>b.innerHTML=icon(b.dataset.icon))
    const time=new Date()
@@ -27,6 +27,7 @@ class Lume{
    this.$('.recommended').innerHTML=this.rows(today)
    this.queue=[...today]
    if(!local){
+     this.el.classList.add('demo')
      this.$('.tracksHead h2').innerHTML='单曲<span class="trackNote">无声演示</span>'
      const action=this.$('.actions .primary')
      action.dataset.act='import'
@@ -67,16 +68,20 @@ class Lume{
    this.$('.base').inert=on
    this.$('.extras [data-act=lyrics]').setAttribute('aria-pressed',lyric)
    if(to==='lyrics')this.renderLyrics()
+   if(to==='base'&&this.page==='home')loadDaily()
    if(lyric)this.syncLine(true)
    if(!gallery)this.theme()
  }
  renderLyrics(){
    const song=songs[this.track]
    if(this.rendered===song)return
-   this.$('.lyricLines').innerHTML=song.lines.map((l,j)=>'<button data-act="seek" data-value="'+j+'">'+escapeText(l)+'</button>').join('')
+   emptyLyrics(this,song)
+   this.$('.lyricLines').classList.toggle('short',song.lines.length<=3)
+   this.$('.lyricLines').innerHTML=song.noLyrics?'':song.lines.map((l,j)=>'<button data-act="seek" data-value="'+j+'">'+escapeText(l)+'</button>').join('')
    this.rendered=song
  }
  setReading(on,leaving=false){
+   if(on&&songs[this.track].noLyrics)return
    this.reading=on
    this.el.classList.toggle('reading',on)
    const page=this.$('.transcript')
@@ -101,6 +106,7 @@ class Lume{
    const prev=this.page;this.page=page
    this.$$('.page').forEach(p=>p.hidden=p.dataset.tab!==page)
    this.$$('nav button').forEach(b=>b.dataset.value===page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))
+   if(page==='home')loadDaily()
    if(page==='search'){
     this.search()
     if(focus)this.$('.field input').focus()
@@ -112,11 +118,11 @@ class Lume{
    this.$('.base').classList.remove('scrolled')
  }
  search(){
+   if(searchOnline(this))return
    const val=this.$('.field input').value
    const q=clean(val);this.query=q
    const k=ids.filter(id=>[songs[id].title,songs[id].artist,songs[id].album].some(s=>clean(s).includes(q)))
    this.$('[data-act=clear]').hidden=!val
-   this.$('.onlineSearch').hidden=!q
    this.$('.suggestions').innerHTML=q?'':'<h2>试试这些</h2>'+today.slice(0,4).map(id=>'<button data-act="term" data-value="'+id+'">'+escapeText(songs[id].title)+'</button>').join('')
    this.$('.results').innerHTML=(k.length?'<h2>'+(q?'搜索结果':'推荐单曲')+'<span class="count">'+k.length+' 首</span></h2>'+this.rows(k):'<div class="empty">'+icon('search')+'没有匹配的歌曲<br>换个歌名、歌手或专辑试试</div>')
    this.updateLikes()
@@ -174,6 +180,7 @@ class Lume{
    this.$('.meta>div').innerHTML='<b>'+escapeText(s.title)+'</b><small>'+escapeText(s.artist)+'</small>'
    this.$('.time span:last-child').textContent=stamp(s.dur)
    this.$('.scrub input').max=s.dur
+   if(s.noLyrics&&this.reading)this.setReading(false,true)
    if(this.scene==='lyrics')this.renderLyrics()
    if(this.scene==='focus'&&this.returnReading!==null&&s!==this.transcriptSong)this.returnReading=0
    if(this.reading)this.setReading(true)
@@ -189,6 +196,7 @@ class Lume{
    this.transport()
    this.lastIndex=-1
    this.syncTime(true)
+   loadWords(this)
  }
  transport(){
    this.el.classList.toggle('moving',this.running)
@@ -258,13 +266,14 @@ class Lume{
    const s=songs[this.track]
    const at=nowLine(s,this.position)
    if(this.dragging||(!force&&at===this.lastIndex))return
+   wordPreview(this,s,at)
    if(this.scene==='focus'){
      this.stanza(at,force)
      this.lastIndex=at
      return
    }
    this.lastIndex=at
-   if(this.scene!=='lyrics')return
+   if(this.scene!=='lyrics'||s.noLyrics)return
    if(this.reading){
      this.$('.transcript .current')?.classList.remove('current')
      this.$('.transcript').children[at+1]?.classList.add('current')
@@ -277,7 +286,7 @@ class Lume{
    })
    const box=this.$('.lyricBox')
    const aim=box.clientHeight*.48-current.offsetTop-current.offsetHeight/2
-   const offset=Math.min(box.clientHeight*.09,Math.max(box.clientHeight*.91-lines.offsetHeight,aim))
+   const offset=lines.offsetHeight<box.clientHeight*.82?(box.clientHeight-lines.offsetHeight)/2:Math.min(box.clientHeight*.09,Math.max(box.clientHeight*.91-lines.offsetHeight,aim))
    this.lineShift=offset
    if(force)lines.style.transition='none'
    lines.style.transform='translate3d(0,'+offset+'px,0)'
@@ -319,7 +328,7 @@ class Lume{
     }
  }
  skip(n){
-   if(this.track===cloudId){cloudCommand(n>0?'next':'prev');return}
+   if(this.track===cloudId){if(n>0&&plannedNext(this))return;cloudCommand(n>0?'next':'prev');return}
    let i=this.queue.indexOf(this.track)
    if(n>0&&this.nextUp!=null&&this.queue.includes(this.nextUp)){
      const j=this.nextUp;this.nextUp=null;this.select(j);return
@@ -341,25 +350,30 @@ class Lume{
  }
  show(type,i=this.track){
    if(this.track===cloudId&&type==='more'&&i===cloudId)type='cloud'
-   if(this.track===cloudId&&type==='queue'){type='cloudQueue';cloudCommand('queue')}
+   if((this.track===cloudId||plan.length)&&type==='queue'){
+     type='cloudQueue'
+     if(this.track===cloudId)cloudCommand('queue')
+   }
    this.dialog=type
    const body=this.$('.sheetBody')
    const item=songs[i]
    let html=''
-   if(type==='queue'){
+   if(type==='queue'||type==='localQueue'){
      html='<h2>播放队列<span class="count">'+this.queue.length+' 首</span></h2>'+this.rows(this.queue,true)
    }else if(type==='cloudQueue'){
-     html=cloudQueueSheet([])
+     html=queueSheet(this)
+   }else if(type==='words'){
+     html=wordsSheet(this)
    }else if(type==='cloud'){
      html=cloudSheet(this)
    }else if(type==='account'){
-     html='<h2>关于 Lume</h2><p>版本 0.2.0 · 本地音乐与网易云播放联动</p><p>导入本地音频或连接网易云 App。在播放页点「···」导入 LRC 歌词。横握手机可进入唱片模式。</p><p>流畅度监测显示每秒界面帧数和最长帧间隔。仅本次打开有效，点读数即可关闭。</p><button class="primary" data-act="meter">'+(this.$('.meter').hidden?'开启':'关闭')+'流畅度监测</button>'
+     html='<h2>关于 Lume</h2><p>版本 0.3.0 · 本地音乐与网易云播放联动</p><p>轻点封面进入歌词，点当前句回到封面。横握手机进入唱片模式。搜索和推荐使用网易云公开曲目信息，自动歌词可在「歌词设置」中管理。</p><p>流畅度监测显示每秒界面帧数和最长帧间隔。点读数即可关闭。</p><button class="primary" data-act="meter">'+(this.$('.meter').hidden?'开启':'关闭')+'流畅度监测</button>'
    }else{
      const option=(a,l,ic)=>'<button class="option" data-act="'+a+'" data-value="'+i+'">'+icon(ic)+escapeText(l)+'</button>'
      html='<div class="optionTrack">'+art(i)+names(i)+'</div>'+
        (i!==this.track&&this.track!==cloudId?option('enqueue','下一首播放','next'):'')+
        option('like',likes.has(i)?'取消喜欢':'添加到我喜欢','heart')+
-       (local?option('importLrc','导入 LRC 歌词','lyrics'):'')+option('lookup','查看歌手 · '+item.artist,'search')+
+       (local?i===this.track?option('words','歌词设置','lyrics'):option('importLrc','指定 LRC 歌词','lyrics'):'')+option('lookup','查看歌手 · '+item.artist,'search')+
        option('record','查看专辑 · '+item.album,'album')+
        (i===this.track?option('focus','横屏播放','expand'):'')
    }
@@ -438,23 +452,24 @@ class Lume{
    const region=button.closest('.recommended,.collection,.results')
    this.queue=Array.from(region.querySelectorAll('.row'),r=>+r.dataset.id)
    this.nextUp=null
-   this.origin=this.page==='home'?'每日推荐':this.page==='search'?'搜索结果':(this.playlist===null?(this.library==='liked'?'我喜欢':'最近播放'):mixes[this.playlist][0])
+   this.origin=this.page==='home'?'本地音乐':this.page==='search'?'搜索结果':(this.playlist===null?(this.library==='liked'?'我喜欢':'最近播放'):mixes[this.playlist][0])
    this.select(id);this.setScene('cover')
  }
  action(b){
    const cmd=b.dataset.act,raw=b.dataset.value,i=raw==null?this.track:+raw
+   if(wordAction(this,cmd)||discoverAction(this,cmd,raw))return
    switch(cmd){
     case 'cloudJump':cloudCommand('jump',raw);this.close();break
     case 'meter':this.close();toggleMeter(this);break
     case 'cloud':this.show('cloud');break
-    case 'link':case 'unlink':case 'permissions':case 'official':case 'cloudSearch':case 'nowCloud':
+    case 'link':case 'unlink':case 'permissions':case 'official':case 'nowCloud':
       cloudAction(this,cmd);break
     case 'import':this.close();nativePlayer?.pick(-1);break
     case 'importLrc':this.close();nativePlayer?.pick(i);break
     case 'tab':this.switchTab(raw);break
     case 'clear':case 'term':this.$('.field input').value=cmd==='clear'?'':songs[i].title;this.search();if(cmd==='clear')this.$('.field input').focus();break
     case 'lookup':case 'record':
-      this.close();this.setScene('base');this.$('.field input').value=songs[i][cmd==='lookup'?'artist':'album'];this.switchTab('search',false);break
+      this.close();this.setScene('base');searchScope='local';this.$('.field input').value=songs[i][cmd==='lookup'?'artist':'album'];this.switchTab('search',false);break
     case 'lib':this.library=raw;this.playlist=null;this.myLibrary();break
     case 'mix':this.playlist=i;this.myLibrary();break
     case 'mixBack':this.playlist=null;this.myLibrary();break
@@ -467,7 +482,7 @@ class Lume{
     case 'close':this.close();break
     case 'like':this.changeLike(i);break
     case 'all':case 'random':
-      this.isRandom=cmd==='random';this.queue=[...today];this.nextUp=null;this.origin=local?'每日推荐':'无声演示'
+      this.isRandom=cmd==='random';this.queue=[...today];this.nextUp=null;this.origin=local?'本地音乐':'无声演示'
       this.select(this.isRandom?Math.floor(Math.random()*ids.length):today[0]);this.setScene('cover');break
     case 'pick':this.chooseFrom(b,i);break
     case 'jump':this.select(i);this.close();if(this.scene==='base')this.setScene('cover');break
@@ -477,7 +492,7 @@ class Lume{
       this.queue.splice(ix,1);if(i===this.track)this.select(this.queue[ix%this.queue.length],this.running)
       if(i===this.nextUp)this.nextUp=null
       sendCommand(this,'options')
-      this.show('queue');break
+      this.show(this.dialog==='localQueue'?'localQueue':'queue');break
     case 'enqueue':
       this.queue=this.queue.filter(x=>x!==i);this.queue.splice(this.queue.indexOf(this.track)+1,0,i)
       this.nextUp=i;sendCommand(this,'options');this.close();this.notice('已设为下一首播放');break
@@ -491,7 +506,10 @@ class Lume{
     case 'line':this.setReading(false);seekToLine(this,i);this.reveal();break
     case 'spin':case 'toggle':this.toggle();break
     case 'prev':case 'next':this.skip(cmd==='next'?1:-1);break
-    case 'seek':seekToLine(this,i);break
+    case 'seek':
+      if(this.scene==='lyrics'&&this.lastIndex===i&&!this.dragging)this.setScene('cover')
+      else seekToLine(this,i)
+      break
     case 'shuffle':
       this.isRandom=!this.isRandom;sendCommand(this,'options');this.transport();this.notice(this.isRandom?'已开启随机播放':'已关闭随机播放');break
     case 'repeat':
@@ -505,12 +523,14 @@ class Lume{
      const b=e.target.closest('button[data-act]')
      if(b)this.action(b)
      else if(e.target===this.$('.shade'))this.close()
+     else if(this.scene==='cover'&&e.target.closest('.artBox'))this.setScene('lyrics')
+     else if(this.scene==='lyrics'&&e.target.closest('.lyricBox'))this.setScene('cover')
      else if(this.scene==='focus')this.reveal()
    })
    el.addEventListener('focusin',()=>score=this.index)
    for(const p of this.$$('.page'))p.addEventListener('scroll',()=>{if(!p.hidden)this.$('.base').classList.toggle('scrolled',p.scrollTop>20)},{passive:true})
    field.addEventListener('input',()=>this.search())
-   field.addEventListener('keydown',e=>{if(e.key==='Enter')field.blur()})
+   field.addEventListener('keydown',e=>{if(e.key==='Enter'){if(searchScope==='online')searchOnline(this,true);field.blur()}})
    const settle=()=>{this.scrubbing=false;this.lastTick=performance.now()}
    slider.addEventListener('change',()=>sendCommand(this,'seek',{ms:Math.round(this.position*1000)}))
    slider.addEventListener('pointerdown',()=>this.scrubbing=true)
@@ -533,13 +553,13 @@ class Lume{
    el.addEventListener('pointermove',e=>{
      if(!drag||drag.id!==e.pointerId)return
      const [x,y]=delta(e)
-     if(drag.tap.classList.contains('lyricBox')&&Math.abs(y)>7&&Math.abs(y)>Math.abs(x)){
+     if(drag.tap.classList.contains('lyricBox')&&!songs[this.track].noLyrics&&Math.abs(y)>7&&Math.abs(y)>Math.abs(x)){
        if(!this.dragging)this.ignoreUntil=0
        this.dragging=true
        lines.classList.add('dragging')
        lines.style.transform='translateY('+(this.lineShift+y)+'px)'
      }
-     if(Math.abs(x)>10||Math.abs(y)>10)el.setPointerCapture(e.pointerId)
+     if(Math.abs(x)>15||Math.abs(y)>15)el.setPointerCapture(e.pointerId)
    })
    el.addEventListener('pointerup',e=>{
      if(!drag||drag.id!==e.pointerId)return
@@ -548,9 +568,10 @@ class Lume{
      if(this.dragging){
        this.dragging=false;lines.classList.remove('dragging')
        const nodes=Array.from(lines.children)
+       if(!nodes[this.lastIndex]){this.syncLine(true);return}
        const center=nodes[this.lastIndex].offsetTop-y
        const best=nodes.reduce((a,b)=>Math.abs(a.offsetTop-center)<Math.abs(b.offsetTop-center)?a:b)
-       if(Math.abs(y)>18)this.action(best)
+       if(Math.abs(y)>18)seekToLine(this,+best.dataset.value)
        this.lastIndex=-1;this.syncLine();return
      }
      if(cls.contains('miniTrack')&&y< -28)this.setScene('cover')
@@ -565,7 +586,7 @@ class Lume{
    })
    this.$('.lyricBox').addEventListener('wheel',e=>{
      e.preventDefault()
-     if(e.deltaY&&performance.now()>(this.wheelTime||0)){
+     if(!songs[this.track].noLyrics&&e.deltaY&&performance.now()>(this.wheelTime||0)){
        const i=Math.max(0,Math.min(lines.children.length-1,this.lastIndex+Math.sign(e.deltaY)))
        this.action(lines.children[i]);this.wheelTime=performance.now()+210
      }
@@ -616,6 +637,7 @@ async function start(){
  layout()
  startViewport()
  startCloud()
+ startDiscover()
  if(local)followAudio(devices[0],performance.now())
  if(gallery&&location.hash!=='#home'){
    const preview=devices[1]||devices[0]

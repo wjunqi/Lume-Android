@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="focus.css">
 <link rel="stylesheet" href="deck.css">
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="discover.css">
 </head>
 <body>
 <div id="stage"></div>
@@ -31,7 +32,7 @@
           </header>
           <div class="intro">
             <div class="date"></div>
-            <h1>每日推荐</h1>
+            <h1>我的音乐</h1>
             <div class="actions">
               <button class="primary" data-act="all"><span data-icon="play"></span>播放全部</button>
               <button class="circle frost" data-act="random" aria-label="随机播放" data-icon="shuffle"></button>
@@ -46,7 +47,7 @@
             </div>
           </div>
         </div>
-        <button class="goOfficial" data-act="official">在网易云 App 查看每日推荐和歌单<span data-icon="right"></span></button>
+        <div class="dailyFeed"></div>
         <div class="tracksHead">
           <h2>单曲<span class="count">9 首</span></h2>
           <div class="liststyle"><button data-act="import" class="addMusic" aria-label="导入音乐" data-icon="plus"></button>
@@ -59,14 +60,15 @@
       <section class="page search" data-tab="search" hidden aria-label="搜索">
         <h1>搜索</h1>
         <div class="field"><span data-icon="search"></span><input type="search" enterkeyhint="search" maxlength="100" placeholder="搜索歌曲、歌手或专辑" aria-label="搜索歌曲、歌手或专辑"><button data-act="clear" data-icon="close" aria-label="清空搜索" hidden></button></div>
-        <button class="onlineSearch" data-act="cloudSearch" hidden><span data-icon="search"></span>在网易云音乐搜索<span data-icon="right"></span></button>
+        <div class="scope"><button data-act="scope" data-value="online" aria-pressed="true">网易云音乐</button><button data-act="scope" data-value="local" aria-pressed="false">本地</button></div>
+        <div class="catalogResults"></div>
         <div class="suggestions"></div>
         <div class="results"></div>
       </section>
       <section class="page library" data-tab="library" hidden aria-label="我的音乐">
         <header><h1>我的音乐</h1></header>
         <button class="profile" data-act="cloud"><span data-icon="cloud"></span><span><b>网易云音乐</b><small>连接官方 App 的当前播放</small></span><span data-icon="right"></span></button>
-        <div class="devicePanel"><button data-act="import"><span data-icon="plus"></span>导入本地音乐</button><button data-act="account">关于 Lume</button></div><div class="libnav">
+        <div class="devicePanel"><button data-act="import"><span data-icon="plus"></span>导入音乐</button><button data-act="words">歌词设置</button><button data-act="account">关于 Lume</button></div><div class="libnav">
           <button data-act="lib" data-value="liked" aria-pressed="true">我喜欢</button>
           <button data-act="lib" data-value="recent">最近播放</button>
           <button data-act="lib" data-value="playlists">我的歌单</button>
@@ -101,12 +103,15 @@
     <div class="artBox">
       <button class="album art a0" data-act="lyrics" aria-label="查看歌词"></button>
       <div class="meta"><div></div><button class="like" data-act="like"></button></div>
+      <button class="linePreview" data-act="lyrics" aria-label="打开歌词"></button>
     </div>
     <div class="lyricBox">
       <div class="lyricLines"></div>
+      <div class="lyricsEmpty" hidden><span data-icon="lyrics"></span><b></b><small></small><button data-act="words">歌词设置</button></div>
     </div>
     <div class="transcript" hidden></div>
     <div class="lyricModes">
+      <button data-act="words" data-icon="dots" aria-label="歌词设置"></button>
       <button data-act="follow" aria-pressed="true">逐句</button>
       <button data-act="read" aria-pressed="false">全文</button>
     </div>
@@ -129,6 +134,7 @@
         <button data-act="prev" aria-label="上一首" data-icon="prev"></button>
         <button class="deckToggle" data-act="toggle" aria-label="播放"></button>
         <button data-act="next" aria-label="下一首" data-icon="next"></button>
+        <button class="deckQueue" data-act="queue" aria-label="播放队列" data-icon="queue"></button>
       </div>
       <button class="deckExit deckChrome" data-act="unfocus" data-icon="contract" aria-label="退出横屏播放"></button>
     </div>
@@ -169,6 +175,8 @@
 <script src="music.js"></script>
 <script src="viewport.js"></script>
 <script src="cloud.js"></script>
+<script src="discover.js"></script>
+<script src="words.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

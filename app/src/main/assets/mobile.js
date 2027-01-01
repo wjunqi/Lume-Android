@@ -21,13 +21,14 @@ function toSong(row,id){
   const base={id,title:row.title,artist:row.artist,album:row.album,dur:Math.max(.001,row.duration/1000),cover:row.cover}
   let lrc=[]
   try{lrc=JSON.parse(localStorage.getItem(row.key?'cloud.lyric.'+row.key:'lyric.'+id)||'[]')}catch{}
-  if(!lrc.length)return {...base,noLyrics:true,lines:[row.title,'点此导入 LRC 歌词',row.artist]}
+  if(!lrc.length)return {...base,noLyrics:true,lines:[row.title,'轻点开启自动匹配',row.artist]}
   const lines=lrc.map(x=>x[1]),times=lrc.map(x=>x[0])
   while(lines.length<3)lines.push(' ')
-  return {...base,lines,times}
+  return {...base,lines,times,source:'单独指定的 LRC'}
 }
 function nowLine(song,pos){
   if(song.noLyrics)return 1
+  if(song.plain)return song.cursor||0
   if(!song.times)return Math.min(song.lines.length-1,Math.floor(pos/song.dur*song.lines.length))
   let l=0,r=song.times.length
   while(l<r){let mid=(l+r)>>1;if(song.times[mid]<=pos)l=mid+1;else r=mid}
@@ -93,7 +94,8 @@ function followAudio(d,now){
 }
 function seekToLine(d,i){
   const song=songs[d.track]
-  if(song.noLyrics){nativePlayer.pick(d.track);return}
+  if(song.noLyrics){d.show('words');return}
+  if(song.plain){song.cursor=i===song.cursor?(i+1)%song.lines.length:i;d.syncLine();return}
   if(d.track===-2&&!cloudStatus.track?.seekable){d.notice('网易云暂未提供进度跳转');return}
   if(song.times&&song.times[i]==null)return
   d.position=Math.min(song.dur,song.times?song.times[i]+.02:song.dur*i/song.lines.length+.02)

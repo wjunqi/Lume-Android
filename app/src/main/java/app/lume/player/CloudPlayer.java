@@ -20,6 +20,10 @@ final class CloudPlayer {
     private final MainActivity host;
     private final ComponentName access;
     private final MediaSessionManager manager;
+    private final DirectMedia direct;
+    private MediaController primary,legacy;
+    private String service="idle",route="none";
+    private String sharedWords;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService encoder=Executors.newSingleThreadExecutor();
     private final Runnable changed=this::reconnect;
@@ -27,7 +31,15 @@ final class CloudPlayer {
     private final MediaController.Callback callback=new MediaController.Callback(){
         @Override public void onMetadataChanged(MediaMetadata value){metadata(value);publish();}
         @Override public void onPlaybackStateChanged(PlaybackState value){state=value;publish();}
-        @Override public void onSessionDestroyed(){attach(null);publish();}
+        @Override public void onQueueChanged(List<MediaSession.QueueItem> items){host.emit("lumeQueueChanged","");}
+        @Override public void onSessionDestroyed(){
+            if(controller==null)return;
+            if(primary!=null&&controller.getSessionToken().equals(primary.getSessionToken())){
+                primary=null;service="disconnected";direct.close();
+            }
+            if(legacy!=null&&controller.getSessionToken().equals(legacy.getSessionToken()))legacy=null;
+            select();
+        }
     };
     private MediaController controller;
     private PlaybackState state;
@@ -46,6 +58,10 @@ final class CloudPlayer {
         host=activity;
         access=new ComponentName(activity,SessionAccess.class);
         manager=host.getSystemService(MediaSessionManager.class);
+        direct=new DirectMedia(host,PACKAGE,(value,status)->{
+            if(!visible||!enabled)return;
+            primary=value;service=status;select();
+        });
         enabled=Library.prefs(host).getBoolean("followCloud",false);
     }
     void resume(){
@@ -71,6 +87,8 @@ final class CloudPlayer {
     }
     private void unsubscribe(){
         if(subscribed)try{manager.removeOnActiveSessionsChangedListener(sessions);}catch(RuntimeException ignored){}
+        direct.close();
+        primary=null;legacy=null;service="idle";route="none";
         subscribed=false;attach(null);
     }
     private void reconnect(){
@@ -78,14 +96,15 @@ final class CloudPlayer {
         unsubscribe();
         installed=host.getPackageManager().getLaunchIntentForPackage(PACKAGE)!=null;
         granted=allowed();
+        if(enabled)service="trying";
         if(enabled&&granted&&manager!=null){
             try{
                 manager.addOnActiveSessionsChangedListener(sessions,access,main);
                 subscribed=true;
                 choose(manager.getActiveSessions(access));
-                return;
             }catch(RuntimeException ignored){unsubscribe();granted=false;}
         }
+        if(enabled)direct.connect();
         publish();
     }
     private void choose(List<MediaController> active){
@@ -97,14 +116,25 @@ final class CloudPlayer {
             PlaybackState s=candidate.getPlaybackState();
             if(s!=null&&s.getState()==PlaybackState.STATE_PLAYING){found=candidate;break;}
         }
-        if(controller==null||found==null||!controller.getSessionToken().equals(found.getSessionToken()))attach(found);
+        legacy=found;
+        select();
+    }
+    private void select(){
+        MediaController use=primary;
+        if(legacy!=null){
+            PlaybackState alt=legacy.getPlaybackState(),current=use==null?null:use.getPlaybackState();
+            if(current==null||use.getMetadata()==null||
+               (alt!=null&&alt.getState()==PlaybackState.STATE_PLAYING&&current.getState()!=PlaybackState.STATE_PLAYING))use=legacy;
+        }
+        route=use==null?"none":use==primary?"direct":"notification";
+        if(controller!=use)attach(use);
         publish();
     }
     private void attach(MediaController value){
         if(controller!=null)try{controller.unregisterCallback(callback);}catch(RuntimeException ignored){}
         controller=value;
         if(value==null){
-            state=null;meta=null;key=null;picture=null;generation++;
+            state=null;meta=null;key=null;picture=null;sharedWords=null;generation++;
             return;
         }
         value.registerCallback(callback,main);
@@ -121,6 +151,7 @@ final class CloudPlayer {
     }
     private void metadata(MediaMetadata next){
         meta=next;
+        sharedWords=null;
         final int serial=++generation;
         if(next==null){key=null;picture=null;return;}
         String name=text(MediaMetadata.METADATA_KEY_TITLE,text(MediaMetadata.METADATA_KEY_DISPLAY_TITLE,""));
@@ -129,6 +160,17 @@ final class CloudPlayer {
             .put(text(MediaMetadata.METADATA_KEY_ALBUM,"")).toString();
         if(!newKey.equals(key))picture=null;
         key=newKey;
+        // Only explicit text fields supplied by the owner of this track.
+        for(String field:next.keySet()){
+            if(!field.toLowerCase(Locale.ROOT).matches("(.+[._/])?(synced_?)?(lrc|lyrics?)"))continue;
+            try{
+                CharSequence words=next.getText(field);
+                if(words!=null&&words.length()>0&&words.length()<=131072){
+                    sharedWords=words.toString();
+                    if(sharedWords.contains("["))break;
+                }
+            }catch(RuntimeException ignored){}
+        }
         Bitmap art=next.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
         if(art==null)art=next.getBitmap(MediaMetadata.METADATA_KEY_ART);
         if(art==null)art=next.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
@@ -150,7 +192,8 @@ final class CloudPlayer {
     void publish(){
         if(!visible)return;
         try{
-            JSONObject result=new JSONObject().put("enabled",enabled).put("granted",granted).put("installed",installed);
+            JSONObject result=new JSONObject().put("enabled",enabled).put("granted",granted).put("installed",installed)
+                .put("service",service).put("route",route);
             if(controller!=null&&meta!=null&&state!=null&&key!=null){
                 long duration=meta.getLong(MediaMetadata.METADATA_KEY_DURATION);
                 boolean playing=state.getState()==PlaybackState.STATE_PLAYING;
@@ -165,6 +208,7 @@ final class CloudPlayer {
                     .put("playing",playing).put("speed",ms<0?0:speed)
                     .put("seekable",duration>0&&(state.getActions()&PlaybackState.ACTION_SEEK_TO)!=0);
                 if(picture!=null)item.put("cover",picture.path);
+                if(sharedWords!=null)item.put("shared",sharedWords);
                 result.put("track",item);
             }
             host.emit("lumeCloud",result.toString());
@@ -206,16 +250,33 @@ final class CloudPlayer {
         }catch(RuntimeException ignored){}
         host.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
-    private void official(String query){
-        if(!query.isEmpty()){
-            Intent search=new Intent(Intent.ACTION_SEARCH).setPackage(PACKAGE).putExtra(SearchManager.QUERY,query);
-            try{host.startActivity(search);return;}catch(RuntimeException ignored){}
-            host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://music.163.com/#/search/m/?s="+Uri.encode(query)+"&type=1")));
-            return;
-        }
+    private void official(){
         Intent app=host.getPackageManager().getLaunchIntentForPackage(PACKAGE);
-        if(app==null)app=new Intent(Intent.ACTION_VIEW,Uri.parse("https://music.163.com/"));
+        if(app==null){host.toast("请先安装网易云音乐 App");return;}
         host.startActivity(app);
+    }
+    private boolean canControl(){return controller!=null&&enabled&&("direct".equals(route)||allowed());}
+    private void playChoice(String json,boolean open){
+        try{
+            JSONObject row=new JSONObject(json);
+            String id=row.getString("id");
+            if(!id.matches("[1-9][0-9]{0,17}"))return;
+            Uri page=Uri.parse("https://music.163.com/song?id="+id);
+            if(!open&&canControl()&&state!=null){
+                long flags=state.getActions();
+                MediaController.TransportControls controls=controller.getTransportControls();
+                if((flags&PlaybackState.ACTION_PLAY_FROM_URI)!=0){controls.playFromUri(page,null);return;}
+                if((flags&PlaybackState.ACTION_PLAY_FROM_SEARCH)!=0){
+                    controls.playFromSearch(Library.clip(row.optString("title"),"")+" "+Library.clip(row.optString("artist"),""),null);
+                    return;
+                }
+            }
+            for(Uri uri:new Uri[]{Uri.parse("orpheus://song/"+id),page}){
+                try{host.startActivity(new Intent(Intent.ACTION_VIEW,uri).setPackage(PACKAGE));return;}
+                catch(ActivityNotFoundException|SecurityException ignored){}
+            }
+            host.toast("网易云 App 无法打开此歌曲，请检查是否已安装");
+        }catch(JSONException ignored){}
     }
     void action(String action,String value){
         if(!visible)return;
@@ -225,16 +286,22 @@ final class CloudPlayer {
                     enabled=action.equals("link");
                     Library.prefs(host).edit().putBoolean("followCloud",enabled).apply();
                     reconnect();
-                    if(enabled&&!granted)settings();
                     return;
                 case "permissions":settings();return;
-                case "official":official("");return;
-                case "search":official(value.trim());return;
+                case "official":official();return;
+                case "choice":case "openSong":playChoice(value,action.equals("openSong"));return;
+                case "daily":direct.sendDaily();return;
+                case "serviceSong":
+                    if(enabled&&primary!=null&&direct.contains(value))primary.getTransportControls().playFromMediaId(value,null);
+                    else host.toast("媒体服务已断开，请重新连接");
+                    return;
             }
-            if(controller==null||!enabled||!allowed()){reconnect();return;}
+            if(!canControl()){reconnect();return;}
             MediaController.TransportControls controls=controller.getTransportControls();
             switch(action){
-                case "queue":queue(null);break;
+                case "queue":
+                    try{queue(null);}catch(RuntimeException e){host.emit("lumeQueue","{\"items\":[]}");}
+                    break;
                 case "jump":queue(value);break;
                 case "play":controls.play();break;
                 case "pause":controls.pause();break;
