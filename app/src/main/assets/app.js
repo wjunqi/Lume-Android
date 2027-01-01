@@ -37,12 +37,11 @@ class Lume{
    }else{
      this.$('.count').textContent='本地 · '+songs.length+' 首'
      this.$('[data-value=playlists]').textContent='专辑'
-     this.$('.profile').hidden=true
    }
    this.refresh()
    this.bind()
    if(index)this.setScene(index===1?'cover':'lyrics')
-   this.observer=new ResizeObserver(()=>this.syncLine(true))
+   this.observer=new ResizeObserver(()=>{if(this.scene==='lyrics'&&!this.reading)this.syncLine(true)})
    this.observer.observe(this.$('.lyricBox'))
    this.deckResize=new ResizeObserver(()=>{if(this.scene==='focus')this.syncLine(true)})
    this.deckResize.observe(this.$('.stanza'))
@@ -52,19 +51,32 @@ class Lume{
     (queue?'':btn('like','喜欢','heart',i))+btn(queue?'remove':'more',queue?'从队列移除':'更多操作',queue?'close':'dots',i)+'</div>').join('')
  }
  setScene(to){
-   if(this.reading)this.setReading(false)
+   if(nativePlayer&&!wide&&!this.leaving&&pendingTurn===null&&horizontal()&&
+       (to==='cover'||to==='lyrics')&&innerWidth>innerHeight){
+     this.scene=to;this.focus(true);return
+   }
+   if(to==='base'&&pendingTurn===true)cancelTurn()
+   if(this.reading)this.setReading(false,true)
    this.scene=to
    const on=to!=='base',lyric=to==='lyrics'||to==='focus'
    this.el.classList.toggle('playerview',on)
    this.el.classList.toggle('lyricview',lyric)
    this.el.classList.toggle('immersive',to==='focus')
+   nativePlayer?.scene?.(to==='focus'?2:on?1:0)
    this.$('.player').inert=!on
    this.$('.base').inert=on
    this.$('.extras [data-act=lyrics]').setAttribute('aria-pressed',lyric)
+   if(to==='lyrics')this.renderLyrics()
    if(lyric)this.syncLine(true)
    if(!gallery)this.theme()
  }
- setReading(on){
+ renderLyrics(){
+   const song=songs[this.track]
+   if(this.rendered===song)return
+   this.$('.lyricLines').innerHTML=song.lines.map((l,j)=>'<button data-act="seek" data-value="'+j+'">'+escapeText(l)+'</button>').join('')
+   this.rendered=song
+ }
+ setReading(on,leaving=false){
    this.reading=on
    this.el.classList.toggle('reading',on)
    const page=this.$('.transcript')
@@ -73,10 +85,13 @@ class Lume{
    this.$('[data-act=follow]').setAttribute('aria-pressed',!on)
    if(on){
      const s=songs[this.track]
-     page.innerHTML='<div class="textTitle"><b>'+escapeText(s.title)+'</b><small>'+escapeText(s.artist)+'</small></div>'+s.lines.map((l,j)=>'<button data-act="line" data-value="'+j+'">'+escapeText(l)+'</button>').join('')
+     if(this.transcriptSong!==s){
+       page.innerHTML='<div class="textTitle"><b>'+escapeText(s.title)+'</b><small>'+escapeText(s.artist)+'</small></div>'+s.lines.map((l,j)=>'<button data-act="line" data-value="'+j+'">'+escapeText(l)+'</button>').join('')
+       this.transcriptSong=s
+     }
      page.scrollTop=0
    }
-   this.syncLine(true)
+   if(!leaving)this.syncLine(true)
  }
  theme(){
    const tone=this.scene==='base'?'#f6f9fc':palette(this.track)[0]
@@ -101,6 +116,7 @@ class Lume{
    const q=clean(val);this.query=q
    const k=ids.filter(id=>[songs[id].title,songs[id].artist,songs[id].album].some(s=>clean(s).includes(q)))
    this.$('[data-act=clear]').hidden=!val
+   this.$('.onlineSearch').hidden=!q
    this.$('.suggestions').innerHTML=q?'':'<h2>试试这些</h2>'+today.slice(0,4).map(id=>'<button data-act="term" data-value="'+id+'">'+escapeText(songs[id].title)+'</button>').join('')
    this.$('.results').innerHTML=(k.length?'<h2>'+(q?'搜索结果':'推荐单曲')+'<span class="count">'+k.length+' 首</span></h2>'+this.rows(k):'<div class="empty">'+icon('search')+'没有匹配的歌曲<br>换个歌名、歌手或专辑试试</div>')
    this.updateLikes()
@@ -143,13 +159,13 @@ class Lume{
    const idx=this.paletteSide=1-this.paletteSide
    const colors=palette(i)
    colors.forEach((c,n)=>layers[idx].style.setProperty('--'+'abcde'[n],c))
-   colors.forEach((c,n)=>this.$('.stanza').style.setProperty('--tone'+n,c))
    layers[idx].classList.add('visible');layers[1-idx].classList.remove('visible')
    if(!gallery)this.theme()
  }
  refresh(){
    const t=this.track,s=songs[t]
-   this.$('.source').textContent=this.origin
+   this.el.classList.toggle('linked',t===cloudId)
+   this.$('.source').textContent=t===cloudId?'网易云音乐':this.origin
    this.$('.miniTrack').innerHTML=art(t)+names(t)
    this.$('.brief').innerHTML=art(t)+names(t)
    this.$('.album').className='album '+artClass(t)
@@ -158,12 +174,14 @@ class Lume{
    this.$('.meta>div').innerHTML='<b>'+escapeText(s.title)+'</b><small>'+escapeText(s.artist)+'</small>'
    this.$('.time span:last-child').textContent=stamp(s.dur)
    this.$('.scrub input').max=s.dur
-   this.$('.lyricLines').innerHTML=s.lines.map((l,j)=>'<button data-act="seek" data-value="'+j+'">'+escapeText(l)+'</button>').join('')
+   if(this.scene==='lyrics')this.renderLyrics()
+   if(this.scene==='focus'&&this.returnReading!==null&&s!==this.transcriptSong)this.returnReading=0
    if(this.reading)this.setReading(true)
-   this.$$('.row').forEach(b=>{
+   this.$$('.row[data-id="'+t+'"],.row[data-id="'+this.lastTrack+'"]').forEach(b=>{
      const id=+b.dataset.id
      b.querySelector('.pick').innerHTML=art(id)+names(id,id===t)
    })
+   this.lastTrack=t
    if(this.page==='library'&&this.library==='recent')this.myLibrary()
    this.wash()
    updateCover(this)
@@ -195,11 +213,14 @@ class Lume{
  // Three physical lines only. At either end hold the window and move the highlight.
  stanza(at,force){
    const view=this.$('.stanza'),texts=songs[this.track].lines
+   const width=view.clientWidth,height=view.clientHeight
+   if(this.measured===texts&&this.lastIndex===at&&this.stanzaWidth===width&&this.stanzaHeight===height)return
+   this.measured=texts;this.stanzaWidth=width;this.stanzaHeight=height
    const first=Math.max(0,Math.min(at-1,texts.length-3))
    const old=Array.from(view.children)
    const animate=!force&&Math.abs(this.lastIndex-at)===1&&!matchMedia('(prefers-reduced-motion:reduce)').matches
    const dir=Math.sign(at-this.lastIndex)
-   const cell=view.clientHeight/3
+   const cell=height/3
    const rows=[]
    for(let k=0;k<3;k++){
      const id=k+first
@@ -209,19 +230,19 @@ class Lume{
        b.dataset.act='seek';b.dataset.value=id
        b.append(document.createElement('span'))
      }
-     if(b.firstChild.textContent!==texts[id])frostText(b.firstChild,texts[id])
+     if(b.firstChild.textContent!==texts[id])b.firstChild.textContent=texts[id]
      b.className=id===at?'current':''
      if(id===at)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')
      rows.push([b,id,prev])
    }
    view.replaceChildren(...rows.map(r=>r[0]))
-   const available=view.clientWidth*.99
-   const widths=rows.map(([b])=>b.firstChild.scrollWidth)
+   const available=width*.99
+   const widths=rows.map(([b])=>Math.max(1,b.firstChild.scrollWidth))
    const main=Math.min(1,available/widths[at-first])
    rows.forEach(([b,id,prev],k)=>{
      const text=b.firstChild,active=id===at
-     const scale=active?main:Math.min(main*.70,available/widths[k])
-     const opacity=active?1:.56
+     const scale=active?main:Math.min(.71,available/widths[k])
+     const opacity=active?1:.60
      const finish={transform:'translateY(0) scale('+scale+')',opacity}
      text.getAnimations().forEach(a=>a.cancel())
      Object.assign(text.style,finish)
@@ -230,7 +251,7 @@ class Lume{
      if(!animate)return
      const jump=prev===-1?dir*.5:prev-k
      const start={transform:'translateY('+(cell*jump)+'px) scale('+(prev<0?scale*.95:(prevScale||scale))+')',opacity:prev<0?0:(id===this.lastIndex?1:.52)}
-     text.animate([start,finish],{duration:540,easing:'cubic-bezier(.18,.66,.21,1)'})
+     text.animate([start,finish],{duration:350,easing:'cubic-bezier(.18,.66,.21,1)'})
    })
  }
  syncLine(force=false){
@@ -243,6 +264,12 @@ class Lume{
      return
    }
    this.lastIndex=at
+   if(this.scene!=='lyrics')return
+   if(this.reading){
+     this.$('.transcript .current')?.classList.remove('current')
+     this.$('.transcript').children[at+1]?.classList.add('current')
+     return
+   }
    const lines=this.$('.lyricLines'),current=lines.children[at]
    Array.from(lines.children).forEach((l,i)=>{
     const d=Math.abs(i-at)
@@ -251,9 +278,6 @@ class Lume{
    const box=this.$('.lyricBox')
    const aim=box.clientHeight*.48-current.offsetTop-current.offsetHeight/2
    const offset=Math.min(box.clientHeight*.09,Math.max(box.clientHeight*.91-lines.offsetHeight,aim))
-   if(this.reading){
-     this.$$('.transcript button').forEach((b,i)=>b.classList.toggle('current',i===at))
-   }
    this.lineShift=offset
    if(force)lines.style.transition='none'
    lines.style.transform='translate3d(0,'+offset+'px,0)'
@@ -261,12 +285,18 @@ class Lume{
  }
  syncTime(force=false){
    const s=songs[this.track]
-   this.el.style.setProperty('--p',Math.min(100,this.position/s.dur*100)+'%')
-   this.$('.time span:first-child').textContent=stamp(this.position)
-   if(!this.scrubbing)this.$('.scrub input').value=this.position
+   if(this.scene!=='focus'||force){
+     const p=this.track===cloudId&&!cloudStatus.track?.duration?'0%':Math.min(100,this.position/s.dur*100)+'%'
+     this.$('.miniBar i').style.width=p
+     this.$('.rail .line').style.width=p
+     const time=this.$('.time span:first-child'),label=stamp(this.position)
+     if(time.textContent!==label)time.textContent=label
+     if(!this.scrubbing)this.$('.scrub input').value=this.position
+   }
    this.syncLine(force)
  }
  clock(now){
+   if(this.track===cloudId){cloudClock(this,now);return}
    if(local){followAudio(this,now);return}
    if(!this.running||this.scrubbing)return
    this.position+=(now-this.lastTick)/1000;this.lastTick=now
@@ -279,6 +309,7 @@ class Lume{
    this.syncTime()
  }
  select(i,play=true){
+    if(cloudStatus.enabled)disconnectCloud(this)
     this.track=i;this.position=0;this.running=play;this.scrubbing=false
     setRecent(i)
     if(local)sendCommand(this,play?'play':'stop',{restart:true,ms:0})
@@ -288,6 +319,7 @@ class Lume{
     }
  }
  skip(n){
+   if(this.track===cloudId){cloudCommand(n>0?'next':'prev');return}
    let i=this.queue.indexOf(this.track)
    if(n>0&&this.nextUp!=null&&this.queue.includes(this.nextUp)){
      const j=this.nextUp;this.nextUp=null;this.select(j);return
@@ -296,6 +328,7 @@ class Lume{
    this.select(this.queue[(i+n+this.queue.length)%this.queue.length])
  }
  toggle(){
+   if(this.track===cloudId){cloudCommand(this.running?'pause':'play');return}
     this.running=!this.running;this.transport()
    if(local){sendCommand(this,this.running?'play':'pause',this.running?{ms:Math.round(this.position*1000)}:{});return}
     if(this.running&&!this.explained&&this.scene!=='focus'){this.notice('无声演示 · 导入本地音乐后即可听歌');this.explained=true}
@@ -307,18 +340,24 @@ class Lume{
     this.toastTimer=setTimeout(()=>el.classList.remove('on'),1850)
  }
  show(type,i=this.track){
+   if(this.track===cloudId&&type==='more'&&i===cloudId)type='cloud'
+   if(this.track===cloudId&&type==='queue'){type='cloudQueue';cloudCommand('queue')}
    this.dialog=type
    const body=this.$('.sheetBody')
    const item=songs[i]
    let html=''
    if(type==='queue'){
      html='<h2>播放队列<span class="count">'+this.queue.length+' 首</span></h2>'+this.rows(this.queue,true)
+   }else if(type==='cloudQueue'){
+     html=cloudQueueSheet([])
+   }else if(type==='cloud'){
+     html=cloudSheet(this)
    }else if(type==='account'){
-     html='<h2>关于 Lume</h2><p>版本 0.1.0 · 本地音乐播放器</p><p>选择手机里的音频文件即可播放。点歌曲右侧的「···」可导入带时间标记的 LRC 歌词。每日推荐来自本机曲库。</p><p>网易云音乐授权尚未接入。未导入歌曲时，首页展示无声示例。</p><button class="primary" data-act="import">导入本地音乐</button>'
+     html='<h2>关于 Lume</h2><p>版本 0.2.0 · 本地音乐与网易云播放联动</p><p>导入本地音频或连接网易云 App。在播放页点「···」导入 LRC 歌词。横握手机可进入唱片模式。</p><p>流畅度监测显示每秒界面帧数和最长帧间隔。仅本次打开有效，点读数即可关闭。</p><button class="primary" data-act="meter">'+(this.$('.meter').hidden?'开启':'关闭')+'流畅度监测</button>'
    }else{
      const option=(a,l,ic)=>'<button class="option" data-act="'+a+'" data-value="'+i+'">'+icon(ic)+escapeText(l)+'</button>'
      html='<div class="optionTrack">'+art(i)+names(i)+'</div>'+
-       (i!==this.track?option('enqueue','下一首播放','next'):'')+
+       (i!==this.track&&this.track!==cloudId?option('enqueue','下一首播放','next'):'')+
        option('like',likes.has(i)?'取消喜欢':'添加到我喜欢','heart')+
        (local?option('importLrc','导入 LRC 歌词','lyrics'):'')+option('lookup','查看歌手 · '+item.artist,'search')+
        option('record','查看专辑 · '+item.album,'album')+
@@ -337,9 +376,11 @@ class Lume{
    this.el.classList.remove('hasSheet')
    this.$('.base').inert=this.scene!=='base'
    this.$('.player').inert=this.scene==='base'
+   if(nativePlayer&&horizontal()&&this.scene!=='base')queueViewport()
  }
  back(){
    if(this.dialog)this.close()
+   else if(pendingTurn===true)cancelTurn()
    else if(this.reading)this.setReading(false)
    else if(this.scene==='focus')this.leaveFocus()
    else if(this.scene==='lyrics')this.setScene('cover')
@@ -347,17 +388,20 @@ class Lume{
    else if(this.page==='library'&&this.playlist!==null){this.playlist=null;this.myLibrary()}
    else if(this.page!=='home')this.switchTab('home')
  }
- async focus(preview=false){
+ async focus(automatic=false){
    if(wide)return
-   this.close()
+   if(this.dialog)this.close()
+   if(nativePlayer&&!automatic){requestTurn(this,true);return}
+   this.returnReading=this.reading?this.$('.transcript').scrollTop:null
    this.returnScene=this.scene
    wide=this;score=this.index
    this.el.parentElement.classList.add('front')
    document.body.classList.add('cinema')
    this.setScene('focus')
    this.reveal()
-   if(nativePlayer){nativePlayer.screen(true);return}
-   if(preview)return
+   if(nativePlayer)return
+   document.body.classList.add('sideways')
+   if(automatic)return
    try{
      if(!document.fullscreenElement&&document.documentElement.requestFullscreen)
         await document.documentElement.requestFullscreen({navigationUI:'hide'})
@@ -372,15 +416,22 @@ class Lume{
      // If screen locking is unavailable, CSS orients the viewport instead.
    }
  }
- leaveFocus(){
+ leaveFocus(automatic=false){
    if(wide!==this)return
+   if(nativePlayer&&!automatic){requestTurn(this,false);return}
    wide=null
-   if(nativePlayer)nativePlayer.screen(false)
-   else try{screen.orientation?.unlock?.()}catch{}
-   document.body.classList.remove('cinema')
+   if(!nativePlayer)try{screen.orientation?.unlock?.()}catch{}
+   document.body.classList.remove('cinema','sideways')
    this.el.parentElement.classList.remove('front')
+   this.leaving=true
    this.setScene(this.returnScene||'cover')
-   layout()
+   this.leaving=false
+   if(this.returnReading!==null&&this.scene==='lyrics'){
+     this.setReading(true)
+     this.$('.transcript').scrollTop=this.returnReading
+   }
+   this.syncTime()
+   if(!nativePlayer)layout()
    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
  }
  chooseFrom(button,id){
@@ -393,6 +444,11 @@ class Lume{
  action(b){
    const cmd=b.dataset.act,raw=b.dataset.value,i=raw==null?this.track:+raw
    switch(cmd){
+    case 'cloudJump':cloudCommand('jump',raw);this.close();break
+    case 'meter':this.close();toggleMeter(this);break
+    case 'cloud':this.show('cloud');break
+    case 'link':case 'unlink':case 'permissions':case 'official':case 'cloudSearch':case 'nowCloud':
+      cloudAction(this,cmd);break
     case 'import':this.close();nativePlayer?.pick(-1);break
     case 'importLrc':this.close();nativePlayer?.pick(i);break
     case 'tab':this.switchTab(raw);break
@@ -412,7 +468,7 @@ class Lume{
     case 'like':this.changeLike(i);break
     case 'all':case 'random':
       this.isRandom=cmd==='random';this.queue=[...today];this.nextUp=null;this.origin=local?'每日推荐':'无声演示'
-      this.select(this.isRandom?Math.floor(Math.random()*songs.length):today[0]);this.setScene('cover');break
+      this.select(this.isRandom?Math.floor(Math.random()*ids.length):today[0]);this.setScene('cover');break
     case 'pick':this.chooseFrom(b,i);break
     case 'jump':this.select(i);this.close();if(this.scene==='base')this.setScene('cover');break
     case 'remove':
@@ -558,6 +614,8 @@ document.addEventListener('keydown',e=>{
 async function start(){
  await cover.decode().catch(()=>{})
  layout()
+ startViewport()
+ startCloud()
  if(local)followAudio(devices[0],performance.now())
  if(gallery&&location.hash!=='#home'){
    const preview=devices[1]||devices[0]
@@ -566,7 +624,7 @@ async function start(){
    preview.running=true
    preview.transport()
  }
- window.addEventListener('resize',layout)
- setInterval(()=>{const now=performance.now();for(const d of devices)d.clock(now)},200)
+ window.addEventListener('resize',nativePlayer?queueViewport:layout)
+ setInterval(()=>{if(document.hidden)return;const now=performance.now();for(const d of devices)d.clock(now)},200)
 }
 start()

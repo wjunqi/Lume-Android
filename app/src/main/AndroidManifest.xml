@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.lume.player" android:versionCode="1" android:versionName="0.1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.lume.player" android:versionCode="2" android:versionName="0.2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <queries><package android:name="com.netease.cloudmusic"/></queries>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
@@ -16,5 +17,14 @@
             </intent-filter>
         </activity>
         <service android:name=".Playback" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
+        <service android:name=".SessionAccess" android:label="Lume · 网易云播放联动"
+            android:exported="false" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+            <meta-data android:name="android.service.notification.default_filter_types" android:value=""/>
+            <meta-data android:name="android.service.notification.disabled_filter_types"
+                android:value="conversations|alerting|ongoing|silent"/>
+        </service>
     </application>
 </manifest>

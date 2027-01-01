@@ -11,7 +11,6 @@
 <link rel="stylesheet" href="player.css">
 <link rel="stylesheet" href="focus.css">
 <link rel="stylesheet" href="deck.css">
-<link rel="stylesheet" href="frosttype.css">
 <link rel="stylesheet" href="mobile.css">
 </head>
 <body>
@@ -28,7 +27,7 @@
           <div class="ice"></div>
           <header class="brandline">
             <div class="logo"><span data-icon="logo"></span>Lume</div>
-            <button class="account" data-act="account" aria-label="网易云音乐账号"><span class="avatar art a2"></span></button>
+            <button class="account" data-act="cloud" aria-label="网易云音乐联动"><span class="cloudIcon" data-icon="cloud"></span></button>
           </header>
           <div class="intro">
             <div class="date"></div>
@@ -38,7 +37,16 @@
               <button class="circle frost" data-act="random" aria-label="随机播放" data-icon="shuffle"></button>
             </div>
           </div>
+          <div class="streamIntro">
+            <span>网易云音乐 · 当前播放</span>
+            <h1></h1>
+            <div class="actions">
+              <button class="primary" data-act="open"><span data-icon="album"></span>进入播放页</button>
+              <button class="circle frost" data-act="queue" aria-label="网易云播放队列" data-icon="queue"></button>
+            </div>
+          </div>
         </div>
+        <button class="goOfficial" data-act="official">在网易云 App 查看每日推荐和歌单<span data-icon="right"></span></button>
         <div class="tracksHead">
           <h2>单曲<span class="count">9 首</span></h2>
           <div class="liststyle"><button data-act="import" class="addMusic" aria-label="导入音乐" data-icon="plus"></button>
@@ -51,12 +59,13 @@
       <section class="page search" data-tab="search" hidden aria-label="搜索">
         <h1>搜索</h1>
         <div class="field"><span data-icon="search"></span><input type="search" enterkeyhint="search" maxlength="100" placeholder="搜索歌曲、歌手或专辑" aria-label="搜索歌曲、歌手或专辑"><button data-act="clear" data-icon="close" aria-label="清空搜索" hidden></button></div>
+        <button class="onlineSearch" data-act="cloudSearch" hidden><span data-icon="search"></span>在网易云音乐搜索<span data-icon="right"></span></button>
         <div class="suggestions"></div>
         <div class="results"></div>
       </section>
       <section class="page library" data-tab="library" hidden aria-label="我的音乐">
-        <header><h1>我的音乐</h1><button class="account" data-act="account" aria-label="网易云音乐账号"><span class="avatar art a2"></span></button></header>
-        <button class="profile" data-act="account"><span data-icon="cloud"></span><span><b>网易云音乐</b><small>当前版本尚未接入</small></span><span data-icon="right"></span></button>
+        <header><h1>我的音乐</h1></header>
+        <button class="profile" data-act="cloud"><span data-icon="cloud"></span><span><b>网易云音乐</b><small>连接官方 App 的当前播放</small></span><span data-icon="right"></span></button>
         <div class="devicePanel"><button data-act="import"><span data-icon="plus"></span>导入本地音乐</button><button data-act="account">关于 Lume</button></div><div class="libnav">
           <button data-act="lib" data-value="liked" aria-pressed="true">我喜欢</button>
           <button data-act="lib" data-value="recent">最近播放</button>
@@ -82,7 +91,6 @@
   <section class="player" aria-label="正在播放" inert>
     <div class="wash"></div>
     <div class="wash"></div>
-    <div class="noise"></div>
     <header class="topbar">
       <button class="collapse" data-act="collapse" data-icon="down" aria-label="收起播放器"></button>
       <div class="source"></div>
@@ -152,13 +160,15 @@
     </section>
   </div>
   <div class="toast" role="status"></div>
+  <button class="meter" data-act="meter" aria-label="关闭流畅度监测" hidden></button>
   <div class="chin" aria-hidden="true"></div>
 </article>
 </template>
 <script src="icons.js"></script>
 <script src="mobile.js"></script>
 <script src="music.js"></script>
-<script src="frosttype.js"></script>
+<script src="viewport.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

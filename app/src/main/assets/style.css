@@ -22,7 +22,7 @@ button svg,[data-icon] svg{width:24px;height:24px;flex:none;display:block}
 .gallery .chin{display:block;bottom:9px;left:calc(50% - 49px);width:98px;height:4px;background:currentColor;border-radius:3px;opacity:.85}
 .playerview :is(.status,.chin){color:white}
 .hasSheet .chin{color:var(--ink)}
-.base,.pages,.page,.player,.wash,.noise,.shade{position:absolute;inset:0}
+.base,.pages,.page,.player,.wash,.shade{position:absolute;inset:0}
 .page,.sheetBody{scrollbar-width:none;overscroll-behavior:contain;overflow-y:auto;overflow-x:hidden}
 .page::-webkit-scrollbar,.sheetBody::-webkit-scrollbar{display:none}
 .page{padding-bottom:calc(var(--mini) + var(--nav) + var(--bt) + 30px);background:#fff}

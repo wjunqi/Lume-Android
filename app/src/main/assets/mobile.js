@@ -18,9 +18,9 @@ function parseLrc(text){
   return rows.slice(0,2500)
 }
 function toSong(row,id){
-  const base={id,title:row.title,artist:row.artist,album:row.album,dur:row.duration/1000,cover:row.cover}
+  const base={id,title:row.title,artist:row.artist,album:row.album,dur:Math.max(.001,row.duration/1000),cover:row.cover}
   let lrc=[]
-  try{lrc=JSON.parse(localStorage.getItem('lyric.'+id)||'[]')}catch{}
+  try{lrc=JSON.parse(localStorage.getItem(row.key?'cloud.lyric.'+row.key:'lyric.'+id)||'[]')}catch{}
   if(!lrc.length)return {...base,noLyrics:true,lines:[row.title,'点此导入 LRC 歌词',row.artist]}
   const lines=lrc.map(x=>x[1]),times=lrc.map(x=>x[0])
   while(lines.length<3)lines.push(' ')
@@ -56,6 +56,10 @@ function grouping(){
   return [...map.entries()]
 }
 function sendCommand(d,act,extra={}){
+  if(d.track===-2){
+    if(act==='seek')cloudCommand('seek',extra.ms)
+    return
+  }
   if(!local)return
   let cmd={act,id:d.track,...extra}
   if(act==='play'||act==='options')Object.assign(cmd,{queue:d.queue,random:d.isRandom,repeat:d.repeat,priority:d.nextUp??-1})
@@ -67,7 +71,7 @@ function setRecent(id){
   if(local)try{localStorage.setItem('lume.recent',JSON.stringify(recent))}catch{}
 }
 function followAudio(d,now){
-  if(d.scrubbing||now<(d.holdUntil||0))return
+  if(d.track===-2||d.scrubbing||now<(d.holdUntil||0))return
   let state
   try{state=JSON.parse(nativePlayer.state())}catch{return}
   if(!Number.isInteger(state.id)||!songs[state.id]){
@@ -90,17 +94,20 @@ function followAudio(d,now){
 function seekToLine(d,i){
   const song=songs[d.track]
   if(song.noLyrics){nativePlayer.pick(d.track);return}
+  if(d.track===-2&&!cloudStatus.track?.seekable){d.notice('网易云暂未提供进度跳转');return}
   if(song.times&&song.times[i]==null)return
   d.position=Math.min(song.dur,song.times?song.times[i]+.02:song.dur*i/song.lines.length+.02)
   d.lastTick=performance.now()
   d.syncTime()
-  if(local)sendCommand(d,'seek',{ms:Math.round(d.position*1000)})
+  if(local||d.track===-2)sendCommand(d,'seek',{ms:Math.round(d.position*1000)})
 }
-window.addLyrics=(id,text)=>{
+window.addLyrics=(id,text,key=null)=>{
   const d=devices[0],rows=parseLrc(text)
   if(!rows.length){d.notice('没有找到带时间标记的 LRC 歌词');return}
-  try{localStorage.setItem('lyric.'+id,JSON.stringify(rows))}catch{d.notice('本地存储空间不足');return}
-  songs[id]=toSong(records[id],id)
+  if(id===-2&&!key)return
+  try{localStorage.setItem(key?'cloud.lyric.'+key:'lyric.'+id,JSON.stringify(rows))}catch{d.notice('本地存储空间不足');return}
+  if(key&&key!==cloudStatus.track?.key){d.notice('已保存上一首歌的歌词');return}
+  songs[id]=toSong(key?cloudStatus.track:records[id],id)
   if(id===d.track)d.refresh()
   d.notice('已同步 '+rows.length+' 行歌词')
 }
@@ -112,7 +119,7 @@ window.lumeBack=()=>{
 }
 function updateCover(d){
   const i=d.track
-  if(!local||!songs[i].cover||palettes.has(i))return
+  if(i<0||!local||!songs[i].cover||palettes.has(i))return
   const img=new Image()
   img.onload=()=>{
     palette(i,img)

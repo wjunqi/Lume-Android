@@ -25,27 +25,12 @@ const songs=local?records.map(toSong):demos
 const ids=songs.map(s=>s.id)
 const mixes=local?grouping():[['沿海公路',[0,4,8,5]],['光落在窗边',[1,3,5,8]],['夜行列车',[6,2,7]]]
 const stamp=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0')
-const artClass=i=>'art a'+(i%9)+' song'+i
+const artClass=i=>i===cloudId?'art streamArt':'art a'+(i%9)+' song'+i
 const art=i=>'<span class="'+artClass(i)+'"></span>'
 const names=(i,current=false)=>'<span class="names"><b>'+(current?wave:'')+escapeText(songs[i].title)+'</b><small>'+escapeText(songs[i].artist)+'</small></span>'
 const palettes=new Map()
 const cover=document.querySelector('#art')
 installTheme()
-function texture(){
- const c=document.createElement('canvas')
- c.width=c.height=128
- const ctx=c.getContext('2d'),img=ctx.createImageData(128,128)
- for(let k=0;k<img.data.length;k+=4){
-  img.data[k]=img.data[k+1]=img.data[k+2]=Math.random()*255
-  img.data[k+3]=255
- }
- ctx.putImageData(img,0,0)
- document.documentElement.style.setProperty('--grain','url('+c.toDataURL()+')')
- for(let k=3;k<img.data.length;k+=4)img.data[k]=Math.random()*30
- ctx.putImageData(img,0,0)
- document.documentElement.style.setProperty('--frostNoise','url('+c.toDataURL()+')')
-}
-texture()
 // Sample five regions of the selected cover. Limit brightness for white controls.
 function palette(i,img=null){
  if(palettes.has(i))return palettes.get(i)
@@ -53,6 +38,7 @@ function palette(i,img=null){
  c.width=c.height=32
  const ctx=c.getContext('2d'),sz=cover.naturalWidth/3
  if(img)ctx.drawImage(img,0,0,32,32)
+ else if(i<0)return ['#657c94','#92a8b8','#425c74','#263a51','#293949']
  else ctx.drawImage(cover,sz*(i%3)+3,sz*(Math.floor(i/3)%3)+3,sz-6,sz-6,0,0,32,32)
  const sample=(x,y,w,h,ceiling,sat)=>{
    const v=ctx.getImageData(x,y,w,h).data

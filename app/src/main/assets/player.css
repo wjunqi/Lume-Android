@@ -1,13 +1,10 @@
-.player{background:#476070;z-index:4;display:flex;flex-direction:column;color:#fff;isolation:isolate;transform:translateY(105%);visibility:hidden;opacity:.9;transition:visibility 0s .52s,transform .52s cubic-bezier(.25,.85,.22,1),opacity .42s;--pad:8.2cqw;--controlsH:clamp(189px,27cqh,265px);--pt:calc(var(--top) + 8px);--hh:54px}
+.player{background:#476070;z-index:4;display:flex;flex-direction:column;color:#fff;isolation:isolate;transform:translateY(105%);visibility:hidden;opacity:.9;transition:visibility 0s .28s,transform .28s cubic-bezier(.23,.8,.25,1),opacity .22s;--pad:8.2cqw;--controlsH:clamp(189px,27cqh,265px);--pt:calc(var(--top) + 8px);--hh:54px}
 .playerview .player{transform:translateY(0);visibility:visible;opacity:1;transition-delay:0s}
-.wash,.noise{pointer-events:none;z-index:-1}
+.wash{pointer-events:none;z-index:-1}
 .wash{opacity:0;transition:opacity 1s;overflow:hidden}
 .wash.visible{opacity:1}
-.wash:before{content:"";position:absolute;inset:-15%;background:radial-gradient(ellipse 69% 49% at 27% 21%,var(--a),transparent 90%),radial-gradient(ellipse 56% 43% at 86% 25%,var(--b),transparent 89%),radial-gradient(ellipse 49% 61% at 5% 82%,var(--d),transparent 100%),radial-gradient(ellipse 51% 62% at 77% 72%,var(--e),transparent 100%),var(--c);animation:drift 14s ease-in-out infinite alternate;filter:saturate(129%);animation-play-state:paused}
-.playerview.moving .wash:before{animation-play-state:running}
-@keyframes drift{0%{transform:scale(1.02) rotate(-3deg)}54%{transform:scale(1.1) rotate(6deg) translate(-4%,5%)}100%{transform:scale(1.08) translate(6%,-3%) rotate(-6deg)}}
+.wash:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 69% 49% at 27% 21%,var(--a),transparent 90%),radial-gradient(ellipse 56% 43% at 86% 25%,var(--b),transparent 89%),radial-gradient(ellipse 49% 61% at 5% 82%,var(--d),transparent 100%),radial-gradient(ellipse 51% 62% at 77% 72%,var(--e),transparent 100%),var(--c)}
 .wash:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#13131d32,transparent 35%,#0a111b25 62%,#05081056)}
-.noise{z-index:0;opacity:.026;background:var(--grain);mix-blend-mode:overlay}
 .topbar{flex:none;display:flex;position:relative;align-items:center;justify-content:space-between;margin:var(--pt) 4cqw 0;height:var(--hh);touch-action:none}
 .topbar>button,.meta button,.extras button,.controls button{width:48px;height:48px;flex:none}
 .topbar .collapse svg{width:26px;height:26px}
@@ -52,10 +49,10 @@
 .lyricBox{position:absolute;top:calc(var(--pt) + var(--hh) + 9px);bottom:calc(var(--controlsH) + var(--bt) + 5px);left:0;right:0;overflow:hidden;mask-image:linear-gradient(transparent,#000 13%,#000 83%,transparent);opacity:0;transition:opacity .42s,transform .45s;pointer-events:none;transform:translateY(12px);touch-action:none;visibility:hidden}
 .lyricLines{will-change:transform;transition:transform .7s cubic-bezier(.18,.75,.24,1);padding:0 7.6cqw}
 .lyricLines.dragging{transition:none}
-.lyricLines button{display:block;min-height:clamp(48px,7.75cqh,76px);text-align:left;width:100%;color:white;font-size:clamp(21px,6.85cqw,37px);line-height:1.42;letter-spacing:-.45px;font-weight:710;opacity:.46;transform-origin:left center;transform:scale(.95);padding:10px 0;transition:opacity .45s,transform .45s,filter .5s;touch-action:none;word-break:normal;text-wrap:balance}
+.lyricLines button{display:block;min-height:clamp(48px,7.75cqh,76px);text-align:left;width:100%;color:white;font-size:clamp(21px,6.85cqw,37px);line-height:1.42;letter-spacing:-.45px;font-weight:710;opacity:.46;transform-origin:left center;transform:scale(.95);padding:10px 0;transition:opacity .28s,transform .3s;touch-action:none;word-break:normal;text-wrap:balance}
 .lyricLines button.near{opacity:.59}
-.lyricLines button.far{opacity:.32;filter:blur(1.05px)}
-.lyricLines button.current{opacity:1;transform:scale(1);text-shadow:0 1px 14px #fff2}
+.lyricLines button.far{opacity:.34}
+.lyricLines button.current{opacity:1;transform:scale(1);text-shadow:0 1px 4px #1114}
 @media(hover:hover){.lyricLines button:hover{opacity:1;filter:none}.row:hover{background:#ebf2f653}.tiles .row:hover{background:none}}
 .lyricview .artBox{opacity:0;transform:translateY(-20px) scale(.88);pointer-events:none;visibility:hidden}
 .lyricview .lyricBox{opacity:1;pointer-events:auto;transform:none;visibility:visible}

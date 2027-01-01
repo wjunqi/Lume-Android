@@ -24,3 +24,22 @@ assert.equal(track.lines.length,3)
 assert.equal(daily([1,2,3]).length,3)
 assert.equal(vm.runInContext('escapeText("<b>&")',sandbox),'&lt;b&gt;&amp;')
 console.log('OK: LRC timing, import metadata, text escaping, missing lyrics')
+
+const cloud={key:'remote',title:'Remote',artist:'Test',album:'Album',duration:121000}
+sandbox.localStorage.getItem=k=>k==='cloud.lyric.remote'?'[[0,"A"],[3,"B"],[6,"C"]]':null
+assert.equal(nowLine(toSong(cloud,-2),4),1)
+assert.ok(toSong({...cloud,key:'different'},-2).noLyrics)
+assert.ok(toSong({...cloud,key:undefined},0).noLyrics)
+vm.runInContext(fs.readFileSync('app/src/main/assets/icons.js','utf8'),sandbox)
+vm.runInContext(fs.readFileSync('app/src/main/assets/cloud.js','utf8'),sandbox)
+const queue=sandbox.cloudQueueSheet([{title:'<img>',artist:'X',id:'123456789121212121'}],'123456789121212121',false)
+assert.match(queue,/&lt;img&gt;/)
+assert.match(queue,/data-value="123456789121212121" aria-current="true" disabled/)
+assert.doesNotMatch(queue,/<img>/)
+const player={scrubbing:false,syncTime(){}}
+vm.runInContext('cloudStatus={track:{received:2500,ms:9000,speed:1.5,duration:11000}}',sandbox)
+sandbox.cloudClock(player,3500)
+assert.equal(player.position,10.5)
+sandbox.cloudClock(player,4000)
+assert.equal(player.position,11)
+console.log('OK: separate cloud lyrics, queue escaping and remote clock')

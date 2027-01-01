@@ -16,7 +16,7 @@ body.cinema{background:#19212a}
 .cinema .front .phone{transform:none;width:100%;height:100%;border-radius:0;box-shadow:none;--top:0px;--bt:0px}
 .cinema .front .status,.cinema .front .chin{display:none}
 @media (orientation:portrait){
- .cinema .shell.front{width:100dvh!important;height:100vw!important;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
+ .cinema.sideways .shell.front{width:100dvh!important;height:100vw!important;transform-origin:top left;transform:translateX(100vw) rotate(90deg)}
 }
 .immersive .player{visibility:visible;transform:none;transition:none;background:#344959}
 .immersive :is(.console,.lyricBox,.artBox,.topbar,.toast,.lyricModes,.transcript){display:none}
@@ -25,15 +25,13 @@ body.cinema{background:#19212a}
  radial-gradient(ellipse 52% 56% at 53% 4%,var(--a),transparent 97%),
  radial-gradient(ellipse 55% 74% at 79% 98%,var(--d),transparent 98%),
  radial-gradient(ellipse 48% 64% at 19% 94%,var(--e),transparent 95%),var(--c);
- filter:saturate(129%);animation-duration:22s}
+ animation:none}
 .immersive .wash:after{background:linear-gradient(125deg,#1f131810,#0e1e2e38 66%,#10233250),linear-gradient(0deg,#02081133,transparent 56%)}
-.immersive .noise{opacity:.045}
 .immersive .panorama{
   --center:25.6cqw;--diameter:min(38.8cqw,76cqh);--start:51.5cqw;
   --unit:min(3.78cqw,8.85cqh);--gap:min(17.6cqh,9.2cqw);
-  display:block;position:absolute;inset:0;isolation:isolate;animation:enterDeck .44s ease-out;touch-action:manipulation
+  display:block;position:absolute;inset:0;isolation:isolate;touch-action:manipulation
 }
-@keyframes enterDeck{from{opacity:.15;transform:scale(.983)}to{opacity:1;transform:none}}
 .ambient{position:absolute;inset:0;z-index:-1;background:
  radial-gradient(ellipse 36% 55% at 22% 42%,#fff3,transparent),
  radial-gradient(ellipse 47% 58% at 80% 43%,#14223623,transparent 90%)}
@@ -53,25 +51,25 @@ body.cinema{background:#19212a}
 .moving.immersive .label .art{animation-play-state:running}
 @keyframes vinylSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .label:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .8px #fff7,inset 0 0 1.8cqh #1b2b3f5c;background:repeating-radial-gradient(circle closest-side,#e7f0ff0a 0,transparent .48%,#07132408 .75%,transparent 1.16%)}
-.glint{inset:0;background:conic-gradient(from 9deg,transparent 0deg,#fff2 26deg,transparent 48deg,transparent 111deg,#fff2 126deg,transparent 151deg,transparent 185deg,#fff2 207deg,transparent 235deg,transparent 289deg,#fff3 310deg,transparent 349deg);mix-blend-mode:screen}
+.glint{inset:0;background:conic-gradient(from 9deg,transparent 0deg,#fff2 26deg,transparent 48deg,transparent 111deg,#fff2 126deg,transparent 151deg,transparent 185deg,#fff2 207deg,transparent 235deg,transparent 289deg,#fff3 310deg,transparent 349deg);opacity:.74}
 .spindle{inset:47.3%;background:conic-gradient(from -40deg,#cad2db,#fff,#65717d,#f2f8ff,#949ea8,#fff,#cad2db);box-shadow:0 .4cqh .66cqh #0006,0 0 0 .11cqh #ffffffe0}
 .spindle:before{content:"";position:absolute;inset:21%;background:linear-gradient(154deg,#15202b,#3b4552);border-radius:50%;box-shadow:inset 0 .31cqh .46cqh #0008,0 .12cqh .12cqh #fffe}
-.stanza{position:absolute;left:var(--start);right:max(4.8cqw,env(safe-area-inset-right));top:calc(50% - var(--gap)*1.5);height:calc(var(--gap)*3);display:grid;grid-template-rows:repeat(3,1fr);align-items:stretch;touch-action:manipulation}
+.stanza{position:absolute;left:var(--start);right:max(4.8cqw,var(--safe-right,env(safe-area-inset-right,0px)));top:calc(50% - var(--gap)*1.5);height:calc(var(--gap)*3);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));align-items:stretch;touch-action:manipulation}
 .stanza button{display:flex;width:100%;text-align:left;justify-content:flex-start;align-items:center;overflow:visible;position:relative;transition:none}
-.stanza button>span{display:block;transform-origin:0% 50%;font-size:var(--unit);font-weight:680;letter-spacing:-.025em;line-height:1.25;white-space:nowrap;will-change:opacity,transform}
-.stanza button.current>span{text-shadow:0 .3cqh 2cqh #14233920,0 0 1.4cqh #ffffff18}
-.stanza button:active>span{filter:brightness(1.2)}
+.stanza button>span{display:block;flex:none;transform-origin:0% 50%;font-size:var(--unit);font-weight:680;letter-spacing:-.025em;line-height:1.25;white-space:nowrap;will-change:opacity,transform}
+.stanza button.current>span{color:white;text-shadow:0 1px 5px #09152638}
+.stanza button:active>span{opacity:.8}
 .deckChrome{position:absolute;display:flex;align-items:center;transition:opacity .32s ease,transform .32s ease}
 .quiet .deckChrome:not(:focus-visible):not(:has(:focus-visible)){opacity:0;pointer-events:none}
 .deckChrome button,.deckExit{width:clamp(42px,11cqh,70px);height:clamp(42px,11cqh,70px);border-radius:50%}
-.deckHead{left:max(1.5cqw,env(safe-area-inset-left));top:max(1.4cqh,env(safe-area-inset-top));gap:.55cqw}
+.deckHead{left:max(1.5cqw,var(--safe-left,env(safe-area-inset-left,0px)));top:max(1.4cqh,var(--safe-top,env(safe-area-inset-top,0px)));gap:.55cqw}
 .deckHead svg,.deckExit svg{width:clamp(18px,4.6cqh,28px);height:auto}
 .deckSong{display:flex;gap:1.1cqw;align-items:center;font-size:clamp(13px,3.45cqh,21px);text-shadow:0 2px 4px #0f1a3022}
 .deckSong b{font-weight:600}
 .deckSong small{font-size:.91em;color:#fffc;display:flex;gap:1.1cqw;align-items:center}
 .deckSong small:before{content:"";width:3px;height:3px;border-radius:5px;background:#fff9}
-.deckExit{right:max(1.7cqw,env(safe-area-inset-right));top:max(1.4cqh,env(safe-area-inset-top))}
-.deckControls{left:var(--start);bottom:max(6.6cqh,env(safe-area-inset-bottom));gap:clamp(12px,2cqw,40px);margin-left:-1.15cqw}
+.deckExit{right:max(1.7cqw,var(--safe-right,env(safe-area-inset-right,0px)));top:max(1.4cqh,var(--safe-top,env(safe-area-inset-top,0px)))}
+.deckControls{left:var(--start);bottom:max(6.6cqh,var(--safe-bottom,env(safe-area-inset-bottom,0px)));gap:clamp(12px,2cqw,40px);margin-left:-1.15cqw}
 .deckControls .deckToggle{width:clamp(44px,12.5cqh,82px);height:clamp(44px,12.5cqh,82px);background:linear-gradient(150deg,#ffffff38,#ffffff1c);box-shadow:inset 0 0 0 1px #ffffff2d}
 .deckControls svg{width:clamp(22px,5.9cqh,38px);height:auto}
 .deckChrome button:hover,.deckExit:hover{background-color:#ffffff1f}

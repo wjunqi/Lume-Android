@@ -15,7 +15,41 @@
 .collection h2,.option{overflow-wrap:anywhere}
 .option{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;justify-content:flex-start}
 .album,.pick .art,.mini .art{background-color:#d9e4ed}
-.phone{height:100%}
+.phone{height:100%;--top:var(--safe-top,env(safe-area-inset-top,0px));--bt:var(--safe-bottom,env(safe-area-inset-bottom,0px))}
+.playerview .base{visibility:hidden;transition:visibility 0s .28s}
+.immersive .base{transition:none}
+.playerview .base .eq i{animation-play-state:paused}
+.immersive .toast{display:block;left:26%;bottom:3cqh}
+.cloudIcon{height:37px;width:37px;border-radius:50%;background:#ffffffb0;box-shadow:0 2px 8px #253d4d16,inset 0 0 0 1px #fff;justify-content:center}
+.cloudIcon svg{width:21px}
+.linked .cloudIcon{background:#172536;color:white}
+.streamIntro,.goOfficial,.linked .intro{display:none}
+.linked .streamIntro{display:block;position:absolute;top:calc(50% + var(--top)*.55 + 12px);left:calc(var(--side) + 3px);right:var(--side);transform:translateY(-50%)}
+.streamIntro>span{font-size:13px;color:#31485b;font-weight:550}
+.streamIntro h1{font-size:clamp(23px,7.6cqw,34px);margin:8px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linked .goOfficial{display:flex;justify-content:space-between;padding:0 var(--side);font-size:14px;width:100%;height:44px;color:#334e61}
+.goOfficial svg{width:17px}
+.cloudItem{display:flex;align-items:center;gap:14px;padding:10px var(--side);width:100%;text-align:left}
+.cloudItem:disabled{cursor:default}
+.cloudItem[aria-current=true]{color:#16609b}
+.cloudItem>small{min-width:22px;color:#798491}
+.phone:not(.lyricview) .lyricBox{display:none}
+.immersive .base{content-visibility:hidden}
+.linked :is(.meta .like,.headLike,.controls [data-act=shuffle],.controls [data-act=repeat]){visibility:hidden;pointer-events:none}
+.linked .streamArt{background:var(--stream-art,linear-gradient(142deg,#bcd2df,#617e96 40%,#213145)) center/cover}
+.linked :is(.miniTrack,.brief) small{color:inherit;opacity:.68}
+.onlineSearch{margin:-10px var(--side) 18px;height:42px;display:flex;gap:9px;font-size:15px}
+.onlineSearch svg{width:17px}
+.sheet .cloudActions{margin-top:8px}
+.sheet .cloudActions button{height:48px;font-size:15px}
+.sheet .cloudActions svg{width:19px}
+.sheet .linkStatus{margin-right:54px;line-height:1.45;color:#243851;font-size:16px}
+.profile small{font-size:12px;line-height:1.35}
+.meter{position:absolute;z-index:18;left:50%;top:calc(var(--top) + 1px);transform:translateX(-50%);height:26px;padding:0 10px;color:white;background:#111d2bd9;font:500 12px/1.3 sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;border-radius:18px}
+.meter:active{transform:translateX(-50%)}
+.immersive .meter{left:70%;top:max(7px,var(--safe-top,0px))}
+.meter:after{position:absolute;content:"";inset:-6px}
+@media(orientation:landscape){.phone:not(.immersive) .base{left:var(--safe-left,0px);right:var(--safe-right,0px)}}
 #stage{height:100%;height:100dvh}
-@media (orientation:portrait){.cinema .shell.front{width:100vh!important;width:100dvh!important}}
+@media (orientation:portrait){.cinema.sideways .shell.front{width:100vh!important;width:100dvh!important}}
 @media (min-width:650px) and (orientation:portrait){.banner{height:355px}}
